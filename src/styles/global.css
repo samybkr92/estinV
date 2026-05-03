@@ -91,9 +91,22 @@ a { color: inherit; }
 button { font-family: inherit; }
 ::selection { background: var(--primary); color: #fff; }
 
-/* Arabic font stack */
+/* Arabic font stack & typography optimization */
 [lang="ar"], [dir="rtl"] {
-  font-family: "Segoe UI", "Arial", "Tahoma", system-ui, sans-serif;
+  --font: "Readex Pro", "Inter", system-ui, -apple-system, sans-serif;
+  font-family: var(--font);
+  line-height: 1.8; /* Arabic needs slightly more vertical space */
+}
+
+[lang="ar"] body {
+  font-size: 1.05rem; /* Arabic text often appears smaller; bump it slightly */
+}
+
+[lang="ar"] .card-title,
+[lang="ar"] .hero-title,
+[lang="ar"] .section-title {
+  letter-spacing: 0; /* Letter spacing doesn't work for connected Arabic script */
+  font-weight: 700;
 }
 
 /* ── RTL SUPPORT ─────────────────────────────────────────── */
