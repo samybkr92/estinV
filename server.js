@@ -31,6 +31,12 @@ const uploadDir = path.join(__dirname, 'uploads');
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
 app.use('/uploads', express.static(uploadDir));
 
+// Serve frontend dist folder if it exists
+const distPath = path.join(__dirname, 'dist');
+if (fs.existsSync(distPath)) {
+  app.use(express.static(distPath));
+}
+
 const upload = multer({
   storage: multer.diskStorage({
     destination: (_r, _f, cb) => cb(null, uploadDir),
@@ -575,6 +581,18 @@ app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
   res.status(err.status || 500).json({ error: err.message || 'Erreur serveur interne.' });
 });
+
+// Catch-all for frontend routing — must be after API routes
+if (fs.existsSync(distPath)) {
+  app.get('*', (req, res) => {
+    // Only serve index.html for non-API, non-Uploads routes
+    if (!req.path.startsWith('/api') && !req.path.startsWith('/uploads')) {
+      res.sendFile(path.join(distPath, 'index.html'));
+    } else {
+      res.status(404).json({ error: 'Route introuvable.' });
+    }
+  });
+}
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`🚀  Server running on port ${PORT}`));

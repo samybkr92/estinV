@@ -80,8 +80,13 @@ const T = {
 
 function getStored(key, fallback, valid) {
   if (typeof window === "undefined") return fallback;
-  const v = window.localStorage.getItem(key);
-  return valid.includes(v) ? v : fallback;
+  try {
+    const v = window.localStorage.getItem(key);
+    return valid.includes(v) ? v : fallback;
+  } catch (e) {
+    console.warn("localStorage is restricted:", e);
+    return fallback;
+  }
 }
 
 function applyAccentVars(accentKey, theme) {
@@ -106,18 +111,24 @@ export function UiProvider({ children }) {
     if (theme === "dark") { html.classList.add("dark"); html.setAttribute("data-theme","dark"); }
     else if (theme === "grey") { html.classList.add("grey"); html.setAttribute("data-theme","grey"); }
     else { html.setAttribute("data-theme","light"); }
-    localStorage.setItem(THEME_KEY, theme);
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch (e) {}
   }, [theme]);
 
   useLayoutEffect(() => {
     applyAccentVars(accent, theme);
-    localStorage.setItem(ACCENT_KEY, accent);
+    try {
+      localStorage.setItem(ACCENT_KEY, accent);
+    } catch (e) {}
   }, [accent, theme]);
 
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir  = lang === "ar" ? "rtl" : "ltr";
-    localStorage.setItem(LANG_KEY, lang);
+    try {
+      localStorage.setItem(LANG_KEY, lang);
+    } catch (e) {}
   }, [lang]);
 
   const setTheme  = (v) => setThemeState(["light","dark","grey"].includes(v) ? v : "light");
