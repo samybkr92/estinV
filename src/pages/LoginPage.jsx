@@ -13,7 +13,7 @@ export default function LoginPage() {
   const [checking, setChecking]= useState(true);
   const googleBtnRef = useRef(null);
   const { setUser } = useAuth();
-  const { lang, setLang, t } = useUi();
+  const { theme, lang, setLang, t, isRTL } = useUi();
   const navigate = useNavigate();
 
   // Check server
@@ -113,10 +113,15 @@ export default function LoginPage() {
     { code:"ar", label:"عر" },
   ];
 
+  const backText = lang === "ar" ? "العودة للموقع ←" : lang === "en" ? "← Back to site" : "← Retour au site";
+
   return (
-    <div className="login-shell" dir={lang === "ar" ? "rtl" : "ltr"}>
+    <div className="app-shell login-shell" dir={isRTL ? "rtl" : "ltr"}>
       <main className="login-container">
-        <div className="login-glass-card">
+        <div className="login-glass-card" style={{ position:"relative" }}>
+          <Link to="/" className="btn-ghost" style={{ position:"absolute", top:"1rem", [isRTL ? "right" : "left"]:"1rem", color:"var(--text-muted)", fontSize:".85rem" }}>
+            {backText}
+          </Link>
 
           {/* Language selector on login page */}
           <div className="login-lang-row">

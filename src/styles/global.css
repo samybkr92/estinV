@@ -86,8 +86,8 @@ html[data-theme="grey"] .navbar { background: #e2e8f0; border-color: var(--borde
 
 /* ── BASE RESET ──────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }
-html, body { overflow-x: hidden; position: relative; width: 100%; max-width: 100vw; }
-#root { overflow-x: hidden; width: 100%; max-width: 100vw; position: relative; }
+html, body { overflow-x: hidden; position: relative; width: 100%; }
+#root { overflow-x: hidden; width: 100%; position: relative; }
 body { font-family: var(--font); font-size: 1rem; color: var(--text); background: var(--bg); line-height: 1.6; -webkit-font-smoothing: antialiased; }
 a { color: inherit; }
 button { font-family: inherit; }
@@ -892,7 +892,7 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
   .topbar-right { gap:.4rem; }
   .topbar-search-btn { min-width:44px; width:44px; padding:0; justify-content:center; }
   .topbar-search-placeholder, .topbar-search-kbd { display:none; }
-  .topbar-search-svg { position:static; transform:none; }
+  .topbar-search-svg, [dir="rtl"] .topbar-search-svg { position:static; transform:none; left:auto; right:auto; }
   
   .topbar-lang-btn .topbar-lang-label, .topbar-lang-btn svg:last-child { display:none; }
   .topbar-lang-btn { width:36px; padding:0; justify-content:center; }
