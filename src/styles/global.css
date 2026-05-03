@@ -389,7 +389,7 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
 /* ══════════════════════════════════════════════════════════
    DASHBOARD SHELL + SIDEBAR
    ══════════════════════════════════════════════════════════ */
-.dashboard-shell { display:grid;grid-template-columns:236px 1fr; width: 100%; min-height: 100vh; }
+.dashboard-shell { width: 100%; min-height: 100vh; position: relative; }
 
 .sidebar {
   position:fixed;left:0;top:0;bottom:0;width:236px;
@@ -431,7 +431,7 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
 .sidebar-small-link--signout:hover { background:rgba(239,68,68,.08); }
 
 /* ── Topbar ──────────────────────────────────────────────── */
-.dashboard-main { flex:1; min-height:100vh; padding: 1rem 1.25rem; background: var(--bg); display: flex; flex-direction: column; overflow-x: hidden; width: 100%; margin-left: 236px; transition: margin .3s ease; }
+.dashboard-main { flex:1; min-height:100vh; padding: 1rem 1.25rem; background: var(--bg); display: flex; flex-direction: column; overflow-x: hidden; width: calc(100% - 236px); margin-left: 236px; transition: margin .3s ease, width .3s ease; }
 [dir="rtl"] .dashboard-main { margin-left:0; margin-right:236px; }
 .topbar { width: 100%; display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 1.1rem;border-radius:var(--r-xl);background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-sm);margin-bottom:1.3rem; }
 .topbar-left { display:flex;align-items:center;gap:.75rem; }
@@ -878,7 +878,7 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
   .topbar-search-svg { position:static; transform:none; }
   .topbar-lang-btn .topbar-lang-label { display:none; }
   .topbar-lang-btn { width:34px; padding:0; justify-content:center; }
-  .dashboard-main { padding:.75rem .75rem 1rem; margin-left:0 !important; margin-right:0 !important; }
+  .dashboard-main { padding:.75rem .75rem 1rem; margin-left:0 !important; margin-right:0 !important; width: 100% !important; }
   .events-layout,.attendance-layout { grid-template-columns:1fr; }
   .db-grid { grid-template-columns:1fr; }
   .db-quicknav { grid-template-columns:1fr 1fr; }
