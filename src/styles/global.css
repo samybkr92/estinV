@@ -917,11 +917,13 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
 }
 
 @media (max-width:600px) {
-  .page-container { padding-inline:1rem; }
-  .hero-card { min-height: 240px; }
-  .hero-title { font-size:2rem; word-break: break-word; }
-  .hero-content { padding:2rem 1.5rem; }
-  .hero-actions { flex-direction:column; }
+  .page-container { padding-inline:1rem; overflow-x: hidden; }
+  .hero-wrapper { padding-top: 1rem; }
+  .hero-card { min-height: 160px; }
+  .hero-title { font-size:1.6rem; word-break: break-word; margin-bottom: 0.5rem; }
+  .hero-content { padding: 1.5rem 1rem; }
+  .hero-subtitle { font-size: 0.85rem; margin-bottom: 1rem; line-height: 1.4; }
+  .hero-actions { flex-direction:column; gap:0.5rem; }
   .db-hero { flex-direction:column; align-items:flex-start; gap:1rem; padding:1.25rem 1rem; }
   .db-hero-right { width:100%; display:flex; flex-direction:column; gap:.5rem; }
   .db-hero-right .btn-primary { width:100%; justify-content:center; }

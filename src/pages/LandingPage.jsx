@@ -148,7 +148,7 @@ export default function LandingPage() {
             <Link to="/news"       className="nav-link">{t("nav.news")}</Link>
             <Link to="/about"      className="nav-link">{t("nav.about")}</Link>
           </nav>
-          <div style={{ display:"flex", alignItems:"center", gap:".6rem" }}>
+          <div style={{ display:"flex", alignItems:"center", gap:".6rem", flexWrap:"wrap", justifyContent:"center" }}>
             <LandingControls />
             <Link to="/login" className="btn-ghost" style={{ fontSize:".85rem", padding:".48rem 1.2rem" }}>
               {t("nav.login")}
