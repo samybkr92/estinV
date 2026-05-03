@@ -306,9 +306,18 @@ app.put('/api/users/:id', async (req, res) => {
 app.post('/api/admin/promote', async (req, res) => {
   try {
     const { email, secret } = req.body;
-    if (secret !== process.env.ADMIN_SECRET) return res.status(403).json({ error: 'Forbidden' });
+    const serverSecret = process.env.ADMIN_SECRET;
+    
+    if (!serverSecret) {
+      return res.status(500).json({ error: 'ADMIN_SECRET is not defined in Render environment variables.' });
+    }
+    
+    if (secret !== serverSecret) {
+      return res.status(403).json({ error: 'Forbidden: Secret mismatch.' });
+    }
+    
     const user = await User.findOneAndUpdate({ email }, { role: 'admin' }, { new: true });
-    if (!user) return res.status(404).json({ error: 'User not found' });
+    if (!user) return res.status(404).json({ error: 'User not found. Have you logged in at least once?' });
     res.json({ success: true, user: { email: user.email, role: user.role } });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
