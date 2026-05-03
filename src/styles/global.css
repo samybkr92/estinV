@@ -82,6 +82,7 @@ html[data-theme="grey"], html.grey {
   --shadow-lg:  0 16px 48px rgba(0,0,0,.2);
   --shadow-xl:  0 24px 64px rgba(0,0,0,.25);
 }
+html[data-theme="grey"] .navbar { background: rgb(106,106,106); border-color: var(--border); }
 
 /* ── BASE RESET ──────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }
@@ -917,6 +918,7 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
 
 @media (max-width:600px) {
   .page-container { padding-inline:1rem; }
+  .hero-card { min-height: 240px; }
   .hero-title { font-size:2rem; word-break: break-word; }
   .hero-content { padding:2rem 1.5rem; }
   .hero-actions { flex-direction:column; }
