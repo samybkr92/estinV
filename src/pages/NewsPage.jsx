@@ -102,7 +102,7 @@ export default function NewsPage() {
   const displayed = articles.filter(a=>a._id!==featured?._id&&(filter==="all"||a.category===filter));
 
   return (
-    <div className="page-grid news-layout">
+    <div className="news-page-shell">
 
       {/* ── Featured / Empty state ── */}
       {loading?(
@@ -138,8 +138,11 @@ export default function NewsPage() {
         </div>
       )}
 
-      {/* ── Recent articles ── */}
-      <section className="card news-recent">
+      {/* ── Two-column row: recent + sidebar ── */}
+      <div className="news-columns-row">
+
+        {/* ── Recent articles ── */}
+        <section className="card news-recent">
         <div className="card-header card-header--subtle">
           <h3 className="card-title">{t("news.recentArticles")}</h3>
           <div style={{display:"flex",gap:".3rem",flexWrap:"wrap"}}>
@@ -173,8 +176,8 @@ export default function NewsPage() {
         }
       </section>
 
-      {/* ── Sidebar ── */}
-      <aside className="card news-sidebar" style={{height:"100%",boxSizing:"border-box"}}>
+        {/* ── Sidebar ── */}
+        <aside className="card news-sidebar">
         {canPostNews && (
           <button className="btn-primary btn-primary--full" style={{marginBottom:"1.2rem"}} onClick={openCreate}>
             <Plus size={14} style={{marginRight:5}}/>{t("news.postArticle")}
@@ -209,7 +212,9 @@ export default function NewsPage() {
             </>
           }
         </section>
-      </aside>
+        </aside>
+
+      </div>{/* end news-columns-row */}
 
       {/* ── Create / Edit Modal ── */}
       {showModal&&canPostNews&&(
