@@ -108,7 +108,7 @@ export default function MainLayout() {
         <div className="sidebar-profile">
           <div className="sidebar-avatar">
             {user?.picture
-              ? <img src={user.picture} alt={firstName}/>
+              ? <img src={user.picture} alt={firstName} referrerpolicy="no-referrer"/>
               : (initials)
             }
           </div>
@@ -229,7 +229,7 @@ export default function MainLayout() {
             {/* Avatar */}
             <Link to="/profile" className="topbar-avatar" title={t("nav.profile")}>
               {user?.picture
-                ? <img src={user.picture} alt={firstName} className="topbar-avatar-img"/>
+                ? <img src={user.picture} alt={firstName} className="topbar-avatar-img" referrerpolicy="no-referrer"/>
                 : initials
               }
             </Link>

@@ -64,7 +64,7 @@ export default function ProfilePage() {
       <aside className="card profile-aside">
         <div className="profile-avatar-wrap">
           {user?.picture
-            ? <img src={user.picture} alt={user.name} className="profile-avatar-img" />
+            ? <img src={user.picture} alt={user.name} className="profile-avatar-img" referrerpolicy="no-referrer" />
             : <div className="profile-avatar-placeholder">{initials}</div>
           }
           <div className="profile-role-badge" style={{ backgroundColor: meta.color }}>
