@@ -129,8 +129,9 @@ export function UiProvider({ children }) {
     const parts   = key.split(".");
     const resolve = (obj) => parts.reduce((acc, p) => acc?.[p], obj);
     let value = resolve(T[lang]) ?? resolve(T.fr) ?? resolve(T.en) ?? key;
-    if (typeof value !== "string") return key;
-    if (vars) value = value.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? `{${k}}`);
+    if (vars && typeof value === "string") {
+      value = value.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? `{${k}}`);
+    }
     return value;
   }
 

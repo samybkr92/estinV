@@ -25,7 +25,8 @@ export default function SchedulePage() {
   const toast = useToast();
   const { t, lang } = useUi();
 
-  const DAYS = t("schedule.days");
+  const DAYS_RAW = t("schedule.days");
+  const DAYS = Array.isArray(DAYS_RAW) ? DAYS_RAW : [];
   const SPECS = [
     { key:"CS",  label: t("schedule.specs.CS") },
     { key:"AI",  label: t("schedule.specs.AI") },
@@ -139,7 +140,7 @@ export default function SchedulePage() {
     setConfirmDel(null); setDeleting(false);
   };
 
-  const byDay = DAYS.map((day, idx) => ({
+  const byDay = (DAYS || []).map((day, idx) => ({
     day,
     slots: slots.filter(s => s.dayOfWeek === idx).sort((a,b) => a.startTime.localeCompare(b.startTime)),
   }));

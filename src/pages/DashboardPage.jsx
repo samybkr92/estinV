@@ -132,7 +132,7 @@ export default function DashboardPage() {
               <div>
                 <h3 className="card-title">{t("dashboard.todaySchedule")}</h3>
                 <p className="card-subtitle">
-                  {user?.year && user?.section ? `${user.year} · ${user.section}` : ""}
+                  {user?.year && user?.section ? `${user.year} · ${user.section}` : t("common.today")}
                 </p>
               </div>
               <Link to="/schedule" className="link-quiet">{t("common.viewAll")}</Link>
@@ -163,7 +163,7 @@ export default function DashboardPage() {
             <div className="card-header">
               <div>
                 <h3 className="card-title">{t("dashboard.upcomingEvents")}</h3>
-                <p className="card-subtitle">{t("dashboard.campusActivities")}</p>
+                <p className="card-subtitle">{t("common.upcoming")}</p>
               </div>
               <Link to="/events" className="link-quiet">{t("common.viewAll")}</Link>
             </div>
@@ -190,7 +190,7 @@ export default function DashboardPage() {
             <div className="card-header">
               <div>
                 <h3 className="card-title">{t("dashboard.facultyStatus")}</h3>
-                <p className="card-subtitle">{t("dashboard.todayPresence")}</p>
+                <p className="card-subtitle">{t("dashboard.liveLabel")}</p>
               </div>
               <span className="badge badge--success">{t("dashboard.liveLabel")}</span>
             </div>
@@ -218,19 +218,24 @@ export default function DashboardPage() {
               {t("common.fullBoard")}
             </Link>
           </div>
-        </div>
 
-        {/* ── Lost & Found Banner ────────────────────────── */}
-        <div className="card" style={{ display:"flex", alignItems:"center", gap:"1.2rem", flexWrap:"wrap" }}>
-          <PackageSearch size={30} color="var(--primary)" />
-          <div>
-            <h3 className="card-title">{t("dashboard.lostFoundBanner")}</h3>
-            <p className="card-subtitle">{t("dashboard.lostFoundBannerSub")}</p>
+          {/* Lost & Found - Now a widget */}
+          <div className="card db-widget">
+            <div className="card-header">
+              <div>
+                <h3 className="card-title">{t("nav.lostFound")}</h3>
+                <p className="card-subtitle">{t("dashboard.lostFoundBannerSub")}</p>
+              </div>
+              <Link to="/lost-found" className="link-quiet">{t("common.viewAll")}</Link>
+            </div>
+            <div className="db-empty" style={{ padding:"2rem 1rem" }}>
+              <PackageSearch size={40} color="var(--primary)" style={{ marginBottom:".5rem" }} />
+              <p style={{ fontSize:".9rem", fontWeight:500, color:"var(--text)" }}>{t("dashboard.lostFoundBanner")}</p>
+              <Link to="/lost-found" className="btn-primary" style={{ marginTop:"1rem", textDecoration:"none", fontSize:".85rem" }}>
+                {t("dashboard.goToLostFound")}
+              </Link>
+            </div>
           </div>
-          <Link to="/lost-found" className="btn-primary"
-            style={{ marginLeft:"auto", textDecoration:"none", whiteSpace:"nowrap" }}>
-            {t("dashboard.goToLostFound")}
-          </Link>
         </div>
       </div>
     </>
