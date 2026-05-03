@@ -1,13 +1,18 @@
 import { AlertTriangle, Trash2 } from "lucide-react";
+import { useUi } from "../context/UiContext.jsx";
 
 export default function ConfirmDialog({
   open, title, message,
-  confirmLabel = "Confirmer",
-  cancelLabel  = "Annuler",
+  confirmLabel,
+  cancelLabel,
   danger  = false,
   loading = false,
   onConfirm, onCancel,
 }) {
+  const { t } = useUi();
+  const confirmText = confirmLabel ?? t("common.confirm");
+  const cancelText  = cancelLabel  ?? t("common.cancel");
+
   if (!open) return null;
   return (
     <div className="modal-overlay" onClick={e => e.target===e.currentTarget && onCancel?.()}>
@@ -28,10 +33,10 @@ export default function ConfirmDialog({
             onClick={onConfirm}
             disabled={loading}
           >
-            {loading ? "..." : confirmLabel}
+            {loading ? "..." : confirmText}
           </button>
           <button className="btn-chip btn-chip--ghost" onClick={onCancel} disabled={loading}>
-            {cancelLabel}
+            {cancelText}
           </button>
         </div>
       </div>

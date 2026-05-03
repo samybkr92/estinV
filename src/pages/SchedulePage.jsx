@@ -7,19 +7,11 @@ import { SkeletonCard } from "../components/Skeleton.jsx";
 import { Clock, Plus, X, AlertCircle, CheckCircle, Calendar, Pencil } from "lucide-react";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
-const DAYS_FR = ["Lundi","Mardi","Mercredi","Jeudi","Dimanche"];
-const DAYS_EN = ["Monday","Tuesday","Wednesday","Thursday","Sunday"];
 const YEARS   = ["1CP","2CP","1CS","2CS","3CS"];
 const SEMS    = ["S1","S2"];
-const SPECS   = [
-  { key:"CS",  fr:"Cybersécurité",          en:"Cybersecurity" },
-  { key:"AI",  fr:"Intelligence Artificielle", en:"Artificial Intelligence" },
-  { key:"IOT", fr:"Internet des Objets",     en:"Internet of Things" },
-];
 const TYPES   = ["lecture","td","tp"];
 const TYPE_COLORS = { lecture:"#0ea5e9", td:"#6366f1", tp:"#f97316" };
 
-// Groups per year
 const YEAR_GROUPS = {
   "1CP": Array.from({length:12},(_,i)=>`G${i+1}`),
   "2CP": Array.from({length:10},(_,i)=>`G${i+1}`),
@@ -32,9 +24,13 @@ export default function SchedulePage() {
   const { user, canManageSchedule, isOwnerOf } = useAuth();
   const toast = useToast();
   const { t, lang } = useUi();
-  const isFr = lang === "fr";
 
-  const DAYS = isFr ? DAYS_FR : DAYS_EN;
+  const DAYS = t("schedule.days");
+  const SPECS = [
+    { key:"CS",  label: t("schedule.specs.CS") },
+    { key:"AI",  label: t("schedule.specs.AI") },
+    { key:"IOT", label: t("schedule.specs.IOT") },
+  ];
 
   const [slots,      setSlots]      = useState([]);
   const [loading,    setLoading]    = useState(true);
@@ -95,19 +91,19 @@ export default function SchedulePage() {
           body: JSON.stringify({ ...form, requesterEmail:user?.email, requesterRole:user?.role }),
         });
         const data = await res.json();
-        if (res.ok) { setSlots(p => p.map(s => s._id===editSlot._id ? data : s)); toast(isFr?"Modifié !":"Updated!","success"); }
-        else toast(data.error||"Erreur","error");
+        if (res.ok) { setSlots(p => p.map(s => s._id===editSlot._id ? data : s)); toast(t("profile.saved"),"success"); }
+        else toast(data.error||t("common.error"),"error");
       } else {
         const res  = await fetch(`${API}/api/schedule`, {
           method:"POST", headers:{"Content-Type":"application/json"},
           body: JSON.stringify({ ...form, ownerEmail: user?.email }),
         });
         const data = await res.json();
-        if (res.ok) { setSlots(p => [...p, data]); toast(isFr?"Séance ajoutée !":"Session added!","success"); }
-        else toast(data.error||"Erreur","error");
+        if (res.ok) { setSlots(p => [...p, data]); toast(t("schedule.addSession"),"success"); }
+        else toast(data.error||t("common.error"),"error");
       }
       setShowModal(false);
-    } catch { toast(isFr?"Serveur inaccessible.":"Server unreachable.","error"); }
+    } catch { toast(t("login.serverOffline"),"error"); }
   };
 
   const handleCancel = async (id) => {
@@ -118,7 +114,7 @@ export default function SchedulePage() {
       });
     } catch {}
     setSlots(p => p.map(s => s._id===id ? {...s, cancelled:true, cancelNote} : s));
-    toast(isFr?"Séance annulée.":"Session cancelled.","warning");
+    toast(t("schedule.cancelled"),"warning");
     setShowCancel(null); setCancelNote("");
   };
 
@@ -130,7 +126,7 @@ export default function SchedulePage() {
       });
     } catch {}
     setSlots(p => p.map(s => s._id===id ? {...s, cancelled:false, cancelNote:""} : s));
-    toast(isFr?"Séance rétablie.":"Session restored.","success");
+    toast(t("schedule.restoreSession"),"success");
   };
 
   const handleDelete = async () => {
@@ -139,7 +135,7 @@ export default function SchedulePage() {
       await fetch(`${API}/api/schedule/${confirmDel}?requesterEmail=${encodeURIComponent(user?.email||"")}&requesterRole=${user?.role||""}`, {method:"DELETE"});
     } catch {}
     setSlots(p => p.filter(s => s._id !== confirmDel));
-    toast(isFr?"Supprimé.":"Deleted.","info");
+    toast(t("common.delete"),"info");
     setConfirmDel(null); setDeleting(false);
   };
 
@@ -151,7 +147,6 @@ export default function SchedulePage() {
   return (
     <div className="page-grid">
       <div style={{ gridColumn:"span 12" }}>
-        {/* Header */}
         <div className="schedule-page-header">
           <div>
             <h2 className="card-title" style={{ fontSize:"1.4rem" }}>{t("schedule.title")}</h2>
@@ -164,7 +159,6 @@ export default function SchedulePage() {
           )}
         </div>
 
-        {/* Year / Group / Semester filters */}
         <div className="schedule-filters">
           <div style={{ display:"flex", gap:".35rem", flexWrap:"wrap" }}>
             {YEARS.map(y => (
@@ -198,7 +192,6 @@ export default function SchedulePage() {
           </div>
         </div>
 
-        {/* Legend */}
         <div className="schedule-legend">
           {TYPES.map(tp => (
             <span key={tp} className="schedule-legend-item">
@@ -208,11 +201,10 @@ export default function SchedulePage() {
           ))}
           <span className="schedule-legend-item">
             <span className="schedule-legend-dot" style={{ backgroundColor:"#ef4444" }}/>
-            {isFr?"ANNULÉ":"CANCELLED"}
+            {t("schedule.cancelled")}
           </span>
         </div>
 
-        {/* Content */}
         {loading ? <SkeletonCard lines={6}/> : slots.length === 0 ? (
           <div className="db-empty" style={{ padding:"4rem 2rem" }}>
             <Calendar size={44} color="var(--text-muted)"/>
@@ -230,7 +222,7 @@ export default function SchedulePage() {
                 <div className="schedule-day-header">{day}</div>
                 <div className="schedule-day-body">
                   {ds.length === 0
-                    ? <div className="schedule-empty-day">{isFr?"Libre":"Free"}</div>
+                    ? <div className="schedule-empty-day">{t("schedule.free")}</div>
                     : ds.map(slot => (
                       <div key={slot._id} className={`schedule-slot${slot.cancelled?" schedule-slot--cancelled":""}`}
                         style={{ borderLeftColor: slot.cancelled ? "#ef4444" : TYPE_COLORS[slot.type] || "var(--primary)" }}>
@@ -239,14 +231,14 @@ export default function SchedulePage() {
                         <p className="schedule-slot-sub">{slot.room}·{slot.professor}</p>
                         <span className="schedule-slot-type"
                           style={{ backgroundColor: slot.cancelled ? "#ef4444" : TYPE_COLORS[slot.type] }}>
-                          {slot.cancelled ? (isFr?"ANNULÉ":"CANCELLED") : slot.type?.toUpperCase()}
+                          {slot.cancelled ? t("schedule.cancelled") : slot.type?.toUpperCase()}
                         </span>
                         {slot.cancelled && slot.cancelNote && (
                           <p className="schedule-slot-cancel-note">⚠ {slot.cancelNote}</p>
                         )}
                         {isOwnerOf(slot.ownerEmail) && (
                           <div className="schedule-slot-actions">
-                            <button className="slot-action-btn slot-action-btn--delete" onClick={() => setEditSlot(null) || openEdit(slot)}>
+                            <button className="slot-action-btn slot-action-btn--delete" onClick={() => openEdit(slot)}>
                               <Pencil size={10}/>
                             </button>
                             {slot.cancelled
@@ -254,7 +246,7 @@ export default function SchedulePage() {
                                   <CheckCircle size={10}/>{t("schedule.restoreSession")}
                                 </button>
                               : <button className="slot-action-btn slot-action-btn--cancel" onClick={() => setShowCancel(slot._id)}>
-                                  <AlertCircle size={10}/>{isFr?"Annuler":"Cancel"}
+                                  <AlertCircle size={10}/>{t("common.cancel")}
                                 </button>
                             }
                             <button className="slot-action-btn slot-action-btn--delete" onClick={() => setConfirmDel(slot._id)}>
@@ -289,7 +281,7 @@ export default function SchedulePage() {
                     </div>
                     <span className="schedule-slot-type"
                       style={{ backgroundColor: slot.cancelled?"#ef4444":TYPE_COLORS[slot.type], alignSelf:"flex-start" }}>
-                      {slot.cancelled?(isFr?"ANNULÉ":"CANCELLED"):slot.type?.toUpperCase()}
+                      {slot.cancelled?t("schedule.cancelled"):slot.type?.toUpperCase()}
                     </span>
                     {isOwnerOf(slot.ownerEmail) && (
                       <div className="schedule-slot-actions">
@@ -317,7 +309,6 @@ export default function SchedulePage() {
         )}
       </div>
 
-      {/* Add / Edit Modal */}
       {showModal && (
         <div className="modal-overlay" onClick={e => e.target===e.currentTarget && setShowModal(false)}>
           <div className="card modal-content">
@@ -328,13 +319,13 @@ export default function SchedulePage() {
             <form onSubmit={handleSubmit} className="form-stack">
               <div className="form-row-2">
                 <div className="field-group">
-                  <label className="field-label">{isFr?"Matière":"Course"} *</label>
+                  <label className="field-label">{t("schedule.course")} *</label>
                   <div className="field-input-wrapper">
-                    <input className="field-input" required placeholder={isFr?"ex. Algèbre linéaire":"e.g. Linear Algebra"} value={form.course} onChange={e=>setForm(f=>({...f,course:e.target.value}))}/>
+                    <input className="field-input" required placeholder={t("schedule.coursePlaceholder")} value={form.course} onChange={e=>setForm(f=>({...f,course:e.target.value}))}/>
                   </div>
                 </div>
                 <div className="field-group">
-                  <label className="field-label">Code</label>
+                  <label className="field-label">{t("schedule.code")}</label>
                   <div className="field-input-wrapper">
                     <input className="field-input" placeholder="ex. ALG102" value={form.code} onChange={e=>setForm(f=>({...f,code:e.target.value}))}/>
                   </div>
@@ -342,13 +333,13 @@ export default function SchedulePage() {
               </div>
               <div className="form-row-2">
                 <div className="field-group">
-                  <label className="field-label">{isFr?"Professeur":"Professor"}</label>
+                  <label className="field-label">{t("schedule.professor")}</label>
                   <div className="field-input-wrapper">
                     <input className="field-input" value={form.professor} onChange={e=>setForm(f=>({...f,professor:e.target.value}))}/>
                   </div>
                 </div>
                 <div className="field-group">
-                  <label className="field-label">{isFr?"Salle":"Room"}</label>
+                  <label className="field-label">{t("schedule.room")}</label>
                   <div className="field-input-wrapper">
                     <input className="field-input" placeholder="ex. SM2" value={form.room} onChange={e=>setForm(f=>({...f,room:e.target.value}))}/>
                   </div>
@@ -356,7 +347,7 @@ export default function SchedulePage() {
               </div>
               <div className="form-row-3">
                 <div className="field-group">
-                  <label className="field-label">{isFr?"Jour":"Day"}</label>
+                  <label className="field-label">{t("schedule.day")}</label>
                   <div className="field-input-wrapper">
                     <select className="field-input" value={form.dayOfWeek} onChange={e=>setForm(f=>({...f,dayOfWeek:Number(e.target.value)}))}>
                       {DAYS.map((d,i) => <option key={d} value={i}>{d}</option>)}
@@ -364,13 +355,13 @@ export default function SchedulePage() {
                   </div>
                 </div>
                 <div className="field-group">
-                  <label className="field-label">{isFr?"Début":"Start"}</label>
+                  <label className="field-label">{t("schedule.start")}</label>
                   <div className="field-input-wrapper">
                     <input className="field-input" type="time" value={form.startTime} onChange={e=>setForm(f=>({...f,startTime:e.target.value}))}/>
                   </div>
                 </div>
                 <div className="field-group">
-                  <label className="field-label">{isFr?"Fin":"End"}</label>
+                  <label className="field-label">{t("schedule.end")}</label>
                   <div className="field-input-wrapper">
                     <input className="field-input" type="time" value={form.endTime} onChange={e=>setForm(f=>({...f,endTime:e.target.value}))}/>
                   </div>
@@ -378,7 +369,7 @@ export default function SchedulePage() {
               </div>
               <div className="form-row-3">
                 <div className="field-group">
-                  <label className="field-label">Type</label>
+                  <label className="field-label">{t("schedule.type")}</label>
                   <div className="field-input-wrapper">
                     <select className="field-input" value={form.type} onChange={e=>setForm(f=>({...f,type:e.target.value}))}>
                       {TYPES.map(tp => <option key={tp}>{tp.toUpperCase()}</option>)}
@@ -386,7 +377,7 @@ export default function SchedulePage() {
                   </div>
                 </div>
                 <div className="field-group">
-                  <label className="field-label">{isFr?"Année":"Year"}</label>
+                  <label className="field-label">{t("schedule.year")}</label>
                   <div className="field-input-wrapper">
                     <select className="field-input" value={form.year} onChange={e=>setForm(f=>({...f,year:e.target.value}))}>
                       {YEARS.map(y => <option key={y}>{y}</option>)}
@@ -394,7 +385,7 @@ export default function SchedulePage() {
                   </div>
                 </div>
                 <div className="field-group">
-                  <label className="field-label">{isFr?"Groupe":"Group"}</label>
+                  <label className="field-label">{t("schedule.group")}</label>
                   <div className="field-input-wrapper">
                     <select className="field-input" value={form.section} onChange={e=>setForm(f=>({...f,section:e.target.value}))}>
                       {(YEAR_GROUPS[form.year] || YEAR_GROUPS["1CS"]).map(g => <option key={g}>{g}</option>)}
@@ -404,20 +395,20 @@ export default function SchedulePage() {
               </div>
               {["2CS","3CS"].includes(form.year) && (
                 <div className="field-group">
-                  <label className="field-label">{isFr?"Spécialité":"Speciality"}</label>
+                  <label className="field-label">{t("schedule.speciality")}</label>
                   <div className="role-pill-row">
                     {SPECS.map(s => (
                       <button key={s.key} type="button"
                         className={`role-pill${form.speciality===s.key?" role-pill--active":""}`}
                         onClick={() => setForm(f=>({...f,speciality:s.key}))}>
-                        {isFr ? s.fr : s.en}
+                        {s.label}
                       </button>
                     ))}
                   </div>
                 </div>
               )}
               <div className="modal-footer">
-                <button type="submit" className="btn-primary">{editSlot?(isFr?"Enregistrer":"Save"):(isFr?"Ajouter":"Add")}</button>
+                <button type="submit" className="btn-primary">{editSlot?t("common.save"):t("schedule.addSession")}</button>
                 <button type="button" className="btn-chip btn-chip--ghost" onClick={() => setShowModal(false)}>{t("common.cancel")}</button>
               </div>
             </form>
@@ -425,7 +416,6 @@ export default function SchedulePage() {
         </div>
       )}
 
-      {/* Cancel modal */}
       {showCancel && (
         <div className="modal-overlay" onClick={e => e.target===e.currentTarget && setShowCancel(null)}>
           <div className="card modal-content" style={{ maxWidth:380 }}>
@@ -434,17 +424,17 @@ export default function SchedulePage() {
               <button className="modal-close" onClick={() => setShowCancel(null)}><X size={18}/></button>
             </div>
             <p className="card-subtitle" style={{ marginBottom:"1rem" }}>
-              {isFr?"Les étudiants seront notifiés.":"Students will be notified of this cancellation."}
+              {t("schedule.cancelNotify")}
             </p>
             <div className="field-input-wrapper">
               <textarea className="field-input field-textarea" rows={3}
-                placeholder={isFr?"Motif (optionnel)…":"Reason (optional)…"}
+                placeholder={t("schedule.reason")}
                 value={cancelNote} onChange={e => setCancelNote(e.target.value)}/>
             </div>
             <div className="modal-footer" style={{ marginTop:"1rem" }}>
               <button className="btn-primary" style={{ background:"#f97316", boxShadow:"0 6px 20px rgba(249,115,22,.3)" }}
                 onClick={() => handleCancel(showCancel)}>
-                {isFr?"Confirmer l'annulation":"Confirm Cancellation"}
+                {t("schedule.confirm")}
               </button>
               <button className="btn-chip btn-chip--ghost" onClick={() => setShowCancel(null)}>{t("common.back")}</button>
             </div>
@@ -454,8 +444,8 @@ export default function SchedulePage() {
 
       <ConfirmDialog
         open={Boolean(confirmDel)}
-        title={isFr?"Supprimer cette séance ?":"Delete this session?"}
-        message={isFr?"Cette action est irréversible.":"This cannot be undone."}
+        title={t("schedule.deleteConfirm")||t("common.delete")}
+        message={t("events.deleteMsg")}
         confirmLabel={t("common.delete")} danger loading={deleting}
         onConfirm={handleDelete} onCancel={() => setConfirmDel(null)}
       />

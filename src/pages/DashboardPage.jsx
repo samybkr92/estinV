@@ -8,23 +8,17 @@ import { SkeletonCard } from "../components/Skeleton.jsx";
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 function timeLabel(dt, lang) {
-  return new Date(dt).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB", {
+  const locale = lang === "ar" ? "ar-DZ" : lang === "fr" ? "fr-FR" : "en-GB";
+  return new Date(dt).toLocaleString(locale, {
     day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"
   });
 }
 
 function todayStr(lang) {
-  return new Date().toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", {
+  const locale = lang === "ar" ? "ar-DZ" : lang === "fr" ? "fr-FR" : "en-GB";
+  return new Date().toLocaleDateString(locale, {
     weekday:"long", day:"numeric", month:"long"
   });
-}
-
-function getGreeting(lang) {
-  const h = new Date().getHours();
-  const key = h < 12 ? "greeting_morning" : h < 18 ? "greeting_afternoon" : "greeting_evening";
-  const fr = { greeting_morning:"Bonjour", greeting_afternoon:"Bon après-midi", greeting_evening:"Bonsoir" };
-  const en = { greeting_morning:"Good morning", greeting_afternoon:"Good afternoon", greeting_evening:"Good evening" };
-  return (lang === "fr" ? fr : en)[key];
 }
 
 export default function DashboardPage() {
@@ -64,7 +58,7 @@ export default function DashboardPage() {
     }).finally(() => setLoading(false));
   }, [user?.year, user?.section]);
 
-  const firstName  = user?.name?.split(" ")[0] || (lang === "fr" ? "là" : "there");
+  const firstName  = user?.name?.split(" ")[0] || "";
   const todayDow   = (new Date().getDay() + 6) % 7; // Mon=0
   const todaySlots = schedule
     .filter(s => s.dayOfWeek === todayDow && !s.cancelled)
@@ -75,10 +69,10 @@ export default function DashboardPage() {
   const roleLabel = t(`roles.${user?.role || "student"}`);
 
   const quickNav = [
-    { to:"/schedule",   icon:Clock,          label:t("nav.schedule"),   desc: user?.year && user?.section ? `${user.year} · ${user.section}` : lang==="fr"?"Voir l'emploi du temps":"View timetable", color:"#0ea5e9" },
-    { to:"/events",     icon:CalendarDays,   label:t("nav.events"),     desc: `${events.length} ${lang==="fr"?"à venir":"upcoming"}`, color:"#22c55e" },
-    { to:"/attendance", icon:ClipboardCheck, label:t("nav.attendance"), desc: `${attendance.length} ${lang==="fr"?"aujourd'hui":"today"}`, color:"#f97316" },
-    { to:"/lost-found", icon:PackageSearch,  label:t("nav.lostFound"),  desc: lang==="fr"?"Signaler ou consulter":"Report or browse", color:"#6366f1" },
+    { to:"/schedule",   icon:Clock,          label:t("nav.schedule"),   desc: user?.year && user?.section ? `${user.year} · ${user.section}` : t("common.viewAll"), color:"#0ea5e9" },
+    { to:"/events",     icon:CalendarDays,   label:t("nav.events"),     desc: `${events.length} ${t("common.upcoming")}`, color:"#22c55e" },
+    { to:"/attendance", icon:ClipboardCheck, label:t("nav.attendance"), desc: `${attendance.length} ${t("common.today")}`, color:"#f97316" },
+    { to:"/lost-found", icon:PackageSearch,  label:t("nav.lostFound"),  desc: t("dashboard.lostFoundBannerSub"), color:"#6366f1" },
   ];
 
   return (
@@ -86,8 +80,8 @@ export default function DashboardPage() {
       {showIntro && (
         <div className="intro-overlay">
           <div className="intro-orb"><span className="intro-logo-letter">E</span></div>
-          <p className="intro-text intro-text--personalized">{lang==="fr"?`Bienvenue, ${firstName}`:`Welcome, ${firstName}`}</p>
-          <p className="intro-text intro-text--sub">{lang==="fr"?"Chargement de votre espace campus…":"Loading your campus workspace…"}</p>
+          <p className="intro-text intro-text--personalized">{t("roleSelect.hello", { name: firstName })}</p>
+          <p className="intro-text intro-text--sub">{t("common.loadingWorkspace")}</p>
         </div>
       )}
 
@@ -98,7 +92,7 @@ export default function DashboardPage() {
             <div className="db-hero-role" style={{ background:roleBg, color:roleColor }}>
               {roleLabel}
             </div>
-            <h1 className="db-hero-title">{getGreeting(lang)}, {firstName}.</h1>
+            <h1 className="db-hero-title">{t(`dashboard.greeting_${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 18 ? "afternoon" : "evening"}`)}, {firstName}.</h1>
             <p className="db-hero-date">{todayStr(lang)}</p>
           </div>
           <div className="db-hero-right">
@@ -141,7 +135,7 @@ export default function DashboardPage() {
                   {user?.year && user?.section ? `${user.year} · ${user.section}` : ""}
                 </p>
               </div>
-              <Link to="/schedule" className="link-quiet">{lang==="fr"?"Voir tout":"View all"}</Link>
+              <Link to="/schedule" className="link-quiet">{t("common.viewAll")}</Link>
             </div>
             {loading ? <SkeletonCard lines={3} /> : todaySlots.length === 0
               ? <div className="db-empty"><Clock size={26}/><p>{t("dashboard.noClasses")}</p></div>
@@ -169,9 +163,9 @@ export default function DashboardPage() {
             <div className="card-header">
               <div>
                 <h3 className="card-title">{t("dashboard.upcomingEvents")}</h3>
-                <p className="card-subtitle">{lang==="fr"?"Activités du campus":"Campus activities"}</p>
+                <p className="card-subtitle">{t("dashboard.campusActivities")}</p>
               </div>
-              <Link to="/events" className="link-quiet">{lang==="fr"?"Voir tout":"View all"}</Link>
+              <Link to="/events" className="link-quiet">{t("common.viewAll")}</Link>
             </div>
             {loading ? <SkeletonCard lines={3} /> : events.length === 0
               ? <div className="db-empty"><CalendarDays size={26}/><p>{t("dashboard.noEvents")}</p></div>
@@ -196,7 +190,7 @@ export default function DashboardPage() {
             <div className="card-header">
               <div>
                 <h3 className="card-title">{t("dashboard.facultyStatus")}</h3>
-                <p className="card-subtitle">{lang==="fr"?"Présence du jour":"Today's presence"}</p>
+                <p className="card-subtitle">{t("dashboard.todayPresence")}</p>
               </div>
               <span className="badge badge--success">{t("dashboard.liveLabel")}</span>
             </div>
@@ -212,17 +206,16 @@ export default function DashboardPage() {
                         <p className="list-secondary">{rec.course || rec.department || "—"}</p>
                       </div>
                       <span className={`status-dot status-dot--${rec.status}`}>
-                        {rec.status==="present" ? (lang==="fr"?"Présent":"Present")
-                         : rec.status==="delayed" ? (lang==="fr"?`En retard${rec.delayMinutes?` +${rec.delayMinutes}m`:""}`:
-                                                      `Delayed${rec.delayMinutes?` +${rec.delayMinutes}m`:""}`)
-                         : (lang==="fr"?"Annulé":"Cancelled")}
+                        {rec.status==="present" ? t("attendance.present")
+                         : rec.status==="delayed" ? `${t("attendance.delayed")}${rec.delayMinutes?` +${rec.delayMinutes}m`:""}`
+                         : t("attendance.cancelled")}
                       </span>
                     </li>
                   ))}
                 </ul>
             }
             <Link to="/attendance" className="link-quiet">
-              {lang==="fr"?"Tableau complet":"Full attendance board"}
+              {t("common.fullBoard")}
             </Link>
           </div>
         </div>

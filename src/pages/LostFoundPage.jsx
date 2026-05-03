@@ -9,8 +9,6 @@ import { useUi } from "../context/UiContext.jsx";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const CATEGORIES = ["all","electronics","clothing","documents","keys","bag","other"];
-const CAT_FR     = { all:"Tous", electronics:"Électronique", clothing:"Vêtements", documents:"Documents", keys:"Clés", bag:"Sac", other:"Autre" };
-const TYPES_FR   = { all:"Tout", lost:"🔴 Perdu", found:"🟢 Trouvé" };
 
 const EMPTY_FORM = { type:"lost", title:"", description:"", category:"other", location:"", reporterName:"", contactEmail:"" };
 
@@ -35,7 +33,6 @@ export default function LostFoundPage() {
   const [file,  setFile] = useState(null);
   const [form,  setForm] = useState({ ...EMPTY_FORM, reporterName: user?.name||"", contactEmail: user?.email||"" });
 
-  // Load items (no fake data — only real DB data)
   useEffect(() => {
     const p = new URLSearchParams();
     if (typeFilter !== "all") p.set("type", typeFilter);
@@ -73,29 +70,26 @@ export default function LostFoundPage() {
     e.preventDefault(); setSubmitting(true);
     try {
       if (editItem) {
-        // Edit
         const res  = await fetch(`${API}/api/lost-found/${editItem._id}`, {
           method:"PUT", headers:{"Content-Type":"application/json"},
           body: JSON.stringify({ ...form, requesterEmail:user?.email, requesterRole:user?.role }),
         });
         const data = await res.json();
-        if (res.ok) { setItems(p=>p.map(i=>i._id===editItem._id?data:i)); toast(lang==="fr"?"Modifié !":"Updated!","success"); setShowModal(false); }
-        else toast(data.error||"Erreur","error");
+        if (res.ok) { setItems(p=>p.map(i=>i._id===editItem._id?data:i)); toast(t("profile.saved"),"success"); setShowModal(false); }
+        else toast(data.error||t("common.error"),"error");
       } else {
-        // Create
         const fd = new FormData();
         Object.entries(form).forEach(([k,v])=>fd.append(k,v));
         if (file) fd.append("photo",file);
         const res  = await fetch(`${API}/api/lost-found`,{method:"POST",body:fd});
         const data = await res.json();
-        if (res.ok) { setItems(p=>[data,...p]); toast(lang==="fr"?"Signalement envoyé !":"Report submitted!","success"); setShowModal(false); }
-        else toast(data.error||"Erreur","error");
+        if (res.ok) { setItems(p=>[data,...p]); toast(t("lostFound.report"),"success"); setShowModal(false); }
+        else toast(data.error||t("common.error"),"error");
       }
-    } catch { toast(lang==="fr"?"Serveur inaccessible.":"Server unreachable.","error"); }
+    } catch { toast(t("login.serverOffline"),"error"); }
     finally { setSubmitting(false); }
   };
 
-  // Mark resolved → backend deletes it automatically
   const markResolved = async (id) => {
     try {
       await fetch(`${API}/api/lost-found/${id}`, {
@@ -103,19 +97,18 @@ export default function LostFoundPage() {
         body: JSON.stringify({ status:"resolved", resolvedAt:new Date(), requesterEmail:user?.email, requesterRole:user?.role }),
       });
     } catch {}
-    // Remove from local list immediately (backend deletes it)
     setItems(p=>p.filter(i=>i._id!==id));
-    toast(lang==="fr"?"Marqué comme résolu et supprimé.":"Marked resolved and removed.","success");
+    toast(t("lostFound.markResolved"),"success");
   };
 
   const handleDelete = async () => {
     setDeleting(true);
     try {
       const res = await fetch(`${API}/api/lost-found/${confirmDel}?requesterEmail=${encodeURIComponent(user?.email||"")}&requesterRole=${user?.role||""}`, {method:"DELETE"});
-      if (!res.ok) { const d=await res.json(); toast(d.error||"Non autorisé","error"); setDeleting(false); setConfirmDel(null); return; }
+      if (!res.ok) { const d=await res.json(); toast(d.error||t("common.notAuthorized"),"error"); setDeleting(false); setConfirmDel(null); return; }
     } catch {}
     setItems(p=>p.filter(i=>i._id!==confirmDel));
-    toast(lang==="fr"?"Supprimé.":"Deleted.","info");
+    toast(t("common.delete"),"info");
     setConfirmDel(null); setDeleting(false);
   };
 
@@ -130,45 +123,44 @@ export default function LostFoundPage() {
 
   return (
     <div className="page-grid lf-layout">
-      {/* Header */}
       <div className="lf-header card--wide" style={{gridColumn:"span 12"}}>
         <div className="lf-header-text">
           <h2 className="card-title" style={{fontSize:"1.4rem"}}>{t("lostFound.title")}</h2>
-          <p className="card-subtitle">Signalez un objet perdu ou consulter les objets trouvés sur le campus.</p>
+          <p className="card-subtitle">{t("dashboard.lostFoundBannerSub")}</p>
         </div>
         <div className="lf-header-stats">
-          <div className="lf-stat lf-stat--lost"><span className="lf-stat-num">{lostCount}</span><span className="lf-stat-label">Perdus</span></div>
-          <div className="lf-stat lf-stat--found"><span className="lf-stat-num">{foundCount}</span><span className="lf-stat-label">Trouvés</span></div>
+          <div className="lf-stat lf-stat--lost"><span className="lf-stat-num">{lostCount}</span><span className="lf-stat-label">{t("lostFound.statsLost")}</span></div>
+          <div className="lf-stat lf-stat--found"><span className="lf-stat-num">{foundCount}</span><span className="lf-stat-label">{t("lostFound.statsFound")}</span></div>
         </div>
         <button className="btn-primary" onClick={openCreate}><Plus size={14} style={{marginRight:4}}/>{t("lostFound.reportItem")}</button>
       </div>
 
-      {/* Filters */}
       <div style={{gridColumn:"span 12",display:"flex",flexDirection:"column",gap:".55rem"}}>
         <div className="events-search-bar" style={{maxWidth:380}}>
           <Search size={13} color="var(--text-muted)"/>
-          <input className="events-search-input" placeholder="Rechercher un objet…" value={searchRaw} onChange={e=>setSearchRaw(e.target.value)}/>
+          <input className="events-search-input" placeholder={t("common.search")} value={searchRaw} onChange={e=>setSearchRaw(e.target.value)}/>
           {searchRaw&&<button className="events-search-clear" onClick={()=>setSearchRaw("")}><X size={12}/></button>}
         </div>
         <div style={{display:"flex",flexWrap:"wrap",gap:".35rem"}}>
           {["all","lost","found"].map(tp=>(
-            <button key={tp} className={`filter-pill${typeFilter===tp?" filter-pill--active":""}`} onClick={()=>setTypeFilter(tp)}>{TYPES_FR[tp]}</button>
+            <button key={tp} className={`filter-pill${typeFilter===tp?" filter-pill--active":""}`} onClick={()=>setTypeFilter(tp)}>
+              {tp==="all" ? t("lostFound.all") : tp==="lost" ? t("lostFound.lost") : t("lostFound.found")}
+            </button>
           ))}
           <span style={{width:1,height:20,background:"var(--border)",margin:"0 .2rem"}}/>
           {CATEGORIES.map(c=>(
-            <button key={c} className={`filter-pill filter-pill--sm${catFilter===c?" filter-pill--active":""}`} onClick={()=>setCatFilter(c)}>{CAT_FR[c]}</button>
+            <button key={c} className={`filter-pill filter-pill--sm${catFilter===c?" filter-pill--active":""}`} onClick={()=>setCatFilter(c)}>{t(`lostFound.categories.${c}`)}</button>
           ))}
         </div>
       </div>
 
-      {/* Grid */}
       <div className="lf-grid" style={{gridColumn:"span 12"}}>
         {loading && [1,2,3,4].map(i=><SkeletonCard key={i} lines={4}/>)}
         {!loading && filtered.length===0 && (
           <div className="lf-empty">
             <PackageSearch size={44} color="var(--text-muted)"/>
-            <p>{searchRaw?`Aucun résultat pour "${searchRaw}"`:t("lostFound.noItems")}</p>
-            <button className="btn-primary" style={{marginTop:".5rem"}} onClick={openCreate}><Plus size={13} style={{marginRight:4}}/>Signaler un objet</button>
+            <p>{searchRaw?`${t("events.noResults")} "${searchRaw}"`:t("lostFound.noItems")}</p>
+            <button className="btn-primary" style={{marginTop:".5rem"}} onClick={openCreate}><Plus size={13} style={{marginRight:4}}/>{t("lostFound.reportItem")}</button>
           </div>
         )}
         {!loading && filtered.map(item=>(
@@ -176,15 +168,15 @@ export default function LostFoundPage() {
             {item.photoUrl && <img src={`${API}${item.photoUrl}`} alt={item.title} className="lf-card-photo"/>}
             <div className="lf-card-body">
               <div className="lf-card-top">
-                <span className={`lf-type-badge lf-type-badge--${item.type}`}>{item.type==="lost"?"PERDU":"TROUVÉ"}</span>
-                <span className="lf-cat-badge">{CAT_FR[item.category]||item.category}</span>
+                <span className={`lf-type-badge lf-type-badge--${item.type}`}>{item.type==="lost"?t("lostFound.lost"):t("lostFound.found")}</span>
+                <span className="lf-cat-badge">{t(`lostFound.categories.${item.category}`) || item.category}</span>
               </div>
               <h3 className="lf-card-title">{item.title}</h3>
               <p className="lf-card-desc">{item.description}</p>
               <div className="lf-card-meta">
                 {item.location && <span>📍 {item.location}</span>}
                 <span>👤 {item.reporterName}</span>
-                <span>🕐 {new Date(item.createdAt).toLocaleDateString("fr-FR")}</span>
+                <span>🕐 {new Date(item.createdAt).toLocaleDateString(lang==="ar"?"ar-DZ":lang==="fr"?"fr-FR":"en-GB")}</span>
               </div>
               {item.contactEmail && (
                 <a href={`mailto:${item.contactEmail}`} className="lf-contact-link">
@@ -209,69 +201,68 @@ export default function LostFoundPage() {
         ))}
       </div>
 
-      {/* Create / Edit Modal */}
       {showModal && (
         <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&setShowModal(false)}>
           <div className="card modal-content lf-modal">
             <div className="modal-header">
-              <h3 className="card-title">{editItem?"Modifier l'objet":"Signaler un objet"}</h3>
+              <h3 className="card-title">{editItem?t("lostFound.editItem"):t("lostFound.reportItem")}</h3>
               <button className="modal-close" onClick={()=>setShowModal(false)}><X size={18}/></button>
             </div>
             <form onSubmit={handleSubmit} className="form-stack">
               {!editItem && (
                 <div className="field-group">
-                  <label className="field-label">Type</label>
+                  <label className="field-label">{t("lostFound.type")}</label>
                   <div className="role-pill-row">
-                    <button type="button" className={`role-pill${form.type==="lost"?" role-pill--active":""}`} onClick={()=>setForm(f=>({...f,type:"lost"}))}>🔴 J'ai perdu</button>
-                    <button type="button" className={`role-pill${form.type==="found"?" role-pill--active":""}`} onClick={()=>setForm(f=>({...f,type:"found"}))}>🟢 J'ai trouvé</button>
+                    <button type="button" className={`role-pill${form.type==="lost"?" role-pill--active":""}`} onClick={()=>setForm(f=>({...f,type:"lost"}))}>{t("lostFound.iLost")}</button>
+                    <button type="button" className={`role-pill${form.type==="found"?" role-pill--active":""}`} onClick={()=>setForm(f=>({...f,type:"found"}))}>{t("lostFound.iFound")}</button>
                   </div>
                 </div>
               )}
               <div className="form-row-2">
                 <div className="field-group">
-                  <label className="field-label">Titre *</label>
-                  <div className="field-input-wrapper"><input className="field-input" required placeholder="ex. Sac noir" value={form.title} onChange={e=>setForm(f=>({...f,title:e.target.value}))}/></div>
+                  <label className="field-label">{t("admin.title2")} *</label>
+                  <div className="field-input-wrapper"><input className="field-input" required placeholder={t("lostFound.title")} value={form.title} onChange={e=>setForm(f=>({...f,title:e.target.value}))}/></div>
                 </div>
                 <div className="field-group">
-                  <label className="field-label">Catégorie</label>
+                  <label className="field-label">{t("lostFound.category")}</label>
                   <div className="field-input-wrapper">
                     <select className="field-input" value={form.category} onChange={e=>setForm(f=>({...f,category:e.target.value}))}>
-                      {CATEGORIES.filter(c=>c!=="all").map(c=><option key={c} value={c}>{CAT_FR[c]}</option>)}
+                      {CATEGORIES.filter(c=>c!=="all").map(c=><option key={c} value={c}>{t(`lostFound.categories.${c}`)}</option>)}
                     </select>
                   </div>
                 </div>
               </div>
               <div className="field-group">
-                <label className="field-label">Description</label>
-                <div className="field-input-wrapper"><textarea className="field-input field-textarea" rows={3} placeholder="Décrivez l'objet en détail…" value={form.description} onChange={e=>setForm(f=>({...f,description:e.target.value}))}/></div>
+                <label className="field-label">{t("lostFound.description")}</label>
+                <div className="field-input-wrapper"><textarea className="field-input field-textarea" rows={3} placeholder={t("lostFound.description")} value={form.description} onChange={e=>setForm(f=>({...f,description:e.target.value}))}/></div>
               </div>
               <div className="field-group">
-                <label className="field-label">Lieu</label>
-                <div className="field-input-wrapper"><input className="field-input" placeholder="ex. Bibliothèque, Salle 2B" value={form.location} onChange={e=>setForm(f=>({...f,location:e.target.value}))}/></div>
+                <label className="field-label">{t("lostFound.location")}</label>
+                <div className="field-input-wrapper"><input className="field-input" placeholder={t("lostFound.location")} value={form.location} onChange={e=>setForm(f=>({...f,location:e.target.value}))}/></div>
               </div>
               {!editItem && (
                 <div className="field-group">
-                  <label className="field-label">Photo <span style={{fontWeight:400,color:"var(--text-muted)"}}>(optionnel)</span></label>
+                  <label className="field-label">{t("lostFound.photo")} <span style={{fontWeight:400,color:"var(--text-muted)"}}>{t("lostFound.optional")}</span></label>
                   <input ref={fileRef} type="file" accept="image/*" style={{display:"none"}} onChange={handleFile}/>
                   {preview
                     ? <div className="lf-photo-preview"><img src={preview} alt="preview"/><button type="button" onClick={()=>{setFile(null);setPreview(null);}}><X size={12}/></button></div>
-                    : <button type="button" className="lf-upload-btn" onClick={()=>fileRef.current.click()}><Upload size={14}/>Télécharger une photo</button>
+                    : <button type="button" className="lf-upload-btn" onClick={()=>fileRef.current.click()}><Upload size={14}/>{t("lostFound.photo")}</button>
                   }
                 </div>
               )}
               <div className="form-row-2">
                 <div className="field-group">
-                  <label className="field-label">Votre nom</label>
+                  <label className="field-label">{t("lostFound.yourName")}</label>
                   <div className="field-input-wrapper"><input className="field-input" value={form.reporterName} onChange={e=>setForm(f=>({...f,reporterName:e.target.value}))}/></div>
                 </div>
                 <div className="field-group">
-                  <label className="field-label">E-mail de contact</label>
+                  <label className="field-label">{t("lostFound.contactEmail")}</label>
                   <div className="field-input-wrapper"><input className="field-input" type="email" value={form.contactEmail} onChange={e=>setForm(f=>({...f,contactEmail:e.target.value}))}/></div>
                 </div>
               </div>
               <div className="modal-footer">
-                <button type="submit" className="btn-primary" disabled={submitting}>{submitting?"Envoi…":editItem?"Enregistrer":"Soumettre"}</button>
-                <button type="button" className="btn-chip btn-chip--ghost" onClick={()=>setShowModal(false)}>Annuler</button>
+                <button type="submit" className="btn-primary" disabled={submitting}>{submitting?t("common.loading"):editItem?t("common.save"):t("lostFound.submit")}</button>
+                <button type="button" className="btn-chip btn-chip--ghost" onClick={()=>setShowModal(false)}>{t("common.cancel")}</button>
               </div>
             </form>
           </div>
@@ -280,9 +271,9 @@ export default function LostFoundPage() {
 
       <ConfirmDialog
         open={Boolean(confirmDel)}
-        title="Supprimer ce signalement ?"
-        message="Cette action est irréversible."
-        confirmLabel="Supprimer" danger loading={deleting}
+        title={t("lostFound.deleteConfirm")}
+        message={t("events.deleteMsg")}
+        confirmLabel={t("common.delete")} danger loading={deleting}
         onConfirm={handleDelete} onCancel={()=>setConfirmDel(null)}
       />
     </div>

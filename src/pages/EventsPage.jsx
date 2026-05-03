@@ -9,13 +9,13 @@ import { Plus, X, Calendar, MapPin, Users, Lock, Search, Pencil } from "lucide-r
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const KINDS = ["all","workshop","conference","sports","cultural","academic","club","announcement"];
-const KINDS_FR = { all:"Tous", workshop:"Atelier", conference:"Conférence", sports:"Sports", cultural:"Culture", academic:"Académique", club:"Club", announcement:"Annonce" };
 const KIND_COLORS = { workshop:"#0ea5e9", conference:"#6366f1", sports:"#22c55e", cultural:"#ec4899", academic:"#f97316", club:"#00e5cc", announcement:"#a855f7" };
 
 const EMPTY_FORM = { title:"", kind:"club", datetime:"", location:"", description:"" };
 
-function timeLabel(dt) {
-  return new Date(dt).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+function timeLabel(dt, lang) {
+  const locale = lang === "ar" ? "ar-DZ" : lang === "fr" ? "fr-FR" : "en-GB";
+  return new Date(dt).toLocaleString(locale,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 }
 
 export default function EventsPage() {
@@ -44,7 +44,6 @@ export default function EventsPage() {
       .then(r=>r.json())
       .then(data => {
         if (Array.isArray(data)) {
-          // Filter out events that ended more than 24h ago
           const cutoff = Date.now() - 24*3600000;
           setEvents(data.filter(ev => new Date(ev.datetime).getTime() > cutoff));
         }
@@ -57,7 +56,6 @@ export default function EventsPage() {
     localStorage.setItem("estin_registered", JSON.stringify([...registered]));
   }, [registered]);
 
-  // Also trigger server-side cleanup of past events
   useEffect(() => {
     fetch(`${API}/api/events/cleanup/past`, {method:"DELETE"}).catch(()=>{});
   }, []);
@@ -79,8 +77,8 @@ export default function EventsPage() {
           body: JSON.stringify({ ...form, requesterEmail:user?.email, requesterRole:user?.role }),
         });
         const data = await res.json();
-        if (res.ok) { setEvents(p=>p.map(ev=>ev._id===editEvent._id?data:ev)); toast(lang==="fr"?"Événement modifié !":"Event updated!","success"); setShowModal(false); }
-        else toast(data.error||"Erreur","error");
+        if (res.ok) { setEvents(p=>p.map(ev=>ev._id===editEvent._id?data:ev)); toast(t("profile.saved"),"success"); setShowModal(false); }
+        else toast(data.error||t("common.error"),"error");
       } else {
         const res  = await fetch(`${API}/api/events`, {
           method:"POST", headers:{"Content-Type":"application/json"},
@@ -88,14 +86,13 @@ export default function EventsPage() {
         });
         const data = await res.json();
         if (res.ok) {
-          // Only add if not in the past
           const cutoff = Date.now() - 24*3600000;
           if (new Date(data.datetime).getTime() > cutoff) setEvents(p=>[data,...p]);
-          toast(lang==="fr"?"Événement créé !":"Event created!","success");
+          toast(t("events.createEvent"),"success");
           setShowModal(false); setForm(EMPTY_FORM);
-        } else toast(data.error||"Erreur","error");
+        } else toast(data.error||t("common.error"),"error");
       }
-    } catch { toast(lang==="fr"?"Serveur inaccessible.":"Server unreachable.","error"); }
+    } catch { toast(t("login.serverOffline"),"error"); }
     finally { setSubmitting(false); }
   };
 
@@ -109,17 +106,17 @@ export default function EventsPage() {
     } catch {}
     setRegistered(p=>new Set([...p,id]));
     setEvents(p=>p.map(ev=>ev._id===id?{...ev,registrations:[...(ev.registrations||[]),{email:user?.email}]}:ev));
-    toast(lang==="fr"?"Inscrit(e) !":"Registered!","success");
+    toast(t("events.registered"),"success");
   };
 
   const handleDelete = async () => {
     setDeleting(true);
     try {
       const res = await fetch(`${API}/api/events/${confirmDel}?requesterEmail=${encodeURIComponent(user?.email||"")}&requesterRole=${user?.role||""}`,{method:"DELETE"});
-      if (!res.ok) { const d=await res.json(); toast(d.error||"Non autorisé","error"); setDeleting(false); setConfirmDel(null); return; }
+      if (!res.ok) { const d=await res.json(); toast(d.error||t("common.notAuthorized"),"error"); setDeleting(false); setConfirmDel(null); return; }
     } catch {}
     setEvents(p=>p.filter(ev=>ev._id!==confirmDel));
-    toast(lang==="fr"?"Événement supprimé.":"Event deleted.","info");
+    toast(t("common.delete"),"info");
     setConfirmDel(null); setDeleting(false);
   };
 
@@ -140,23 +137,25 @@ export default function EventsPage() {
         <div className="events-header">
           <div>
             <h2 className="card-title" style={{fontSize:"1.4rem"}}>{t("events.title")}</h2>
-            <p className="card-subtitle">{upcoming} événement{upcoming!==1?"s":""} à venir</p>
+            <p className="card-subtitle">{upcoming} {t("common.upcoming")}</p>
           </div>
           {canCreateEvent
             ? <button className="btn-primary" onClick={openCreate}><Plus size={14} style={{marginRight:4}}/>{t("events.createEvent")}</button>
-            : <div className="events-club-notice"><Lock size={12}/><span>Événements publiés par les clubs, enseignants et l'administration</span></div>
+            : <div className="events-club-notice"><Lock size={12}/><span>{t("landing.ecosystemSub")}</span></div>
           }
         </div>
 
         <div className="events-search-bar">
           <Search size={13} color="var(--text-muted)"/>
-          <input className="events-search-input" placeholder="Rechercher un événement…" value={searchRaw} onChange={e=>setSearchRaw(e.target.value)}/>
+          <input className="events-search-input" placeholder={t("common.search")} value={searchRaw} onChange={e=>setSearchRaw(e.target.value)}/>
           {searchRaw&&<button className="events-search-clear" onClick={()=>setSearchRaw("")}><X size={12}/></button>}
         </div>
 
         <nav className="events-filter">
           {KINDS.map(k=>(
-            <button key={k} className={`filter-pill${filter===k?" filter-pill--active":""}`} onClick={()=>setFilter(k)}>{KINDS_FR[k]}</button>
+            <button key={k} className={`filter-pill${filter===k?" filter-pill--active":""}`} onClick={()=>setFilter(k)}>
+              {k === "all" ? t("common.all") : t(`lostFound.categories.${k}`) || k}
+            </button>
           ))}
         </nav>
 
@@ -165,8 +164,8 @@ export default function EventsPage() {
           : displayed.length===0
             ? <div className="lf-empty" style={{minHeight:200}}>
                 <Calendar size={40} color="var(--text-muted)"/>
-                <p>{searchRaw?`Aucun résultat pour "${searchRaw}"`:t("events.noEvents")}</p>
-                {canCreateEvent&&<button className="btn-primary" style={{marginTop:".5rem"}} onClick={openCreate}><Plus size={13} style={{marginRight:4}}/>Premier événement</button>}
+                <p>{searchRaw?`${t("events.noResults")} "${searchRaw}"`:t("events.noEvents")}</p>
+                {canCreateEvent&&<button className="btn-primary" style={{marginTop:".5rem"}} onClick={openCreate}><Plus size={13} style={{marginRight:4}}/>{t("events.createEvent")}</button>}
               </div>
             : <div className="events-grid">
                 {displayed.map(ev=>{
@@ -178,20 +177,20 @@ export default function EventsPage() {
                       <div className="event-card-stripe" style={{backgroundColor:color}}/>
                       <div className="event-card-body">
                         <div className="event-card-top">
-                          <span className="pill pill--tiny pill--outline" style={{borderColor:color,color}}>{KINDS_FR[ev.kind]||ev.kind}</span>
+                          <span className="pill pill--tiny pill--outline" style={{borderColor:color,color}}>{t(`lostFound.categories.${ev.kind}`) || ev.kind}</span>
                           {owner&&(
                             <>
-                              <button className="event-delete-btn" title="Modifier" onClick={()=>openEdit(ev)}><Pencil size={11}/></button>
-                              <button className="event-delete-btn" title="Supprimer" onClick={()=>setConfirmDel(ev._id)}><X size={11}/></button>
+                              <button className="event-delete-btn" title={t("common.edit")} onClick={()=>openEdit(ev)}><Pencil size={11}/></button>
+                              <button className="event-delete-btn" title={t("common.delete")} onClick={()=>setConfirmDel(ev._id)}><X size={11}/></button>
                             </>
                           )}
                         </div>
                         <h3 className="event-card-title">{ev.title}</h3>
                         {ev.description&&<p className="event-card-desc">{ev.description}</p>}
                         <div className="event-card-details">
-                          <span><Calendar size={11}/> {timeLabel(ev.datetime)}</span>
+                          <span><Calendar size={11}/> {timeLabel(ev.datetime, lang)}</span>
                           <span><MapPin size={11}/> {ev.location}</span>
-                          <span><Users size={11}/> {(ev.registrations||[]).length} inscrits</span>
+                          <span><Users size={11}/> {(ev.registrations||[]).length} {t("admin.registered")}</span>
                         </div>
                         <button
                           className={`btn-chip${isReg?" btn-chip--ghost":""}`}
@@ -208,29 +207,22 @@ export default function EventsPage() {
       </main>
 
       <aside className="events-sidebar card">
-        <h3 className="card-title">Résumé</h3>
-        <p className="card-subtitle">{events.length} événements au total</p>
+        <h3 className="card-title">{t("attendance.today")}</h3>
+        <p className="card-subtitle">{events.length} {t("common.all")}</p>
         <div className="events-sidebar-stats" style={{marginTop:".8rem"}}>
           {Object.entries(KIND_COLORS).map(([kind,color])=>{
             const count = events.filter(e=>e.kind===kind).length;
             return count>0?(
               <div key={kind} className="events-sidebar-stat">
                 <span className="events-sidebar-dot" style={{backgroundColor:color}}/>
-                <span>{KINDS_FR[kind]||kind}</span>
+                <span>{t(`lostFound.categories.${kind}`) || kind}</span>
                 <span className="events-sidebar-count">{count}</span>
               </div>
             ):null;
           })}
         </div>
-        {!canCreateEvent&&(
-          <div className="events-club-info-box" style={{marginTop:"1.2rem"}}>
-            <Lock size={13}/>
-            <p>Les événements sont publiés par les clubs (<code>club@estin.dz</code>), les enseignants et l'administration.</p>
-          </div>
-        )}
       </aside>
 
-      {/* Create / Edit Modal */}
       {showModal&&canCreateEvent&&(
         <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&setShowModal(false)}>
           <div className="card modal-content">
@@ -240,30 +232,30 @@ export default function EventsPage() {
             </div>
             <form onSubmit={handleSubmit} className="form-stack">
               <div className="field-group">
-                <label className="field-label">Titre *</label>
-                <div className="field-input-wrapper"><input className="field-input" required placeholder="Nom de l'événement" value={form.title} onChange={e=>setForm(f=>({...f,title:e.target.value}))}/></div>
+                <label className="field-label">{t("admin.title2")} *</label>
+                <div className="field-input-wrapper"><input className="field-input" required placeholder={t("admin.title2")} value={form.title} onChange={e=>setForm(f=>({...f,title:e.target.value}))}/></div>
               </div>
               <div className="form-row-2">
                 <div className="field-group">
-                  <label className="field-label">Catégorie</label>
-                  <div className="field-input-wrapper"><select className="field-input" value={form.kind} onChange={e=>setForm(f=>({...f,kind:e.target.value}))}>{KINDS.filter(k=>k!=="all").map(k=><option key={k} value={k}>{KINDS_FR[k]}</option>)}</select></div>
+                  <label className="field-label">{t("lostFound.category")}</label>
+                  <div className="field-input-wrapper"><select className="field-input" value={form.kind} onChange={e=>setForm(f=>({...f,kind:e.target.value}))}>{KINDS.filter(k=>k!=="all").map(k=><option key={k} value={k}>{t(`lostFound.categories.${k}`) || k}</option>)}</select></div>
                 </div>
                 <div className="field-group">
-                  <label className="field-label">Lieu *</label>
-                  <div className="field-input-wrapper"><input className="field-input" required placeholder="ex. Amphithéâtre A" value={form.location} onChange={e=>setForm(f=>({...f,location:e.target.value}))}/></div>
+                  <label className="field-label">{t("lostFound.location")} *</label>
+                  <div className="field-input-wrapper"><input className="field-input" required placeholder={t("lostFound.location")} value={form.location} onChange={e=>setForm(f=>({...f,location:e.target.value}))}/></div>
                 </div>
               </div>
               <div className="field-group">
-                <label className="field-label">Date et heure *</label>
+                <label className="field-label">{t("admin.date")} *</label>
                 <div className="field-input-wrapper"><input className="field-input" type="datetime-local" required value={form.datetime} onChange={e=>setForm(f=>({...f,datetime:e.target.value}))}/></div>
               </div>
               <div className="field-group">
-                <label className="field-label">Description</label>
-                <div className="field-input-wrapper"><textarea className="field-input field-textarea" rows={3} placeholder="Décrivez l'événement…" value={form.description} onChange={e=>setForm(f=>({...f,description:e.target.value}))}/></div>
+                <label className="field-label">{t("lostFound.description")}</label>
+                <div className="field-input-wrapper"><textarea className="field-input field-textarea" rows={3} placeholder={t("lostFound.description")} value={form.description} onChange={e=>setForm(f=>({...f,description:e.target.value}))}/></div>
               </div>
               <div className="modal-footer">
-                <button type="submit" className="btn-primary" disabled={submitting}>{submitting?"Publication…":editEvent?"Enregistrer":"Publier"}</button>
-                <button type="button" className="btn-chip btn-chip--ghost" onClick={()=>setShowModal(false)}>Annuler</button>
+                <button type="submit" className="btn-primary" disabled={submitting}>{submitting?t("common.loading"):editEvent?t("common.save"):t("news.publish")}</button>
+                <button type="button" className="btn-chip btn-chip--ghost" onClick={()=>setShowModal(false)}>{t("common.cancel")}</button>
               </div>
             </form>
           </div>
