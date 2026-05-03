@@ -915,7 +915,9 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
 }
 
 @media (max-width:600px) {
-  .hero-title { font-size:2rem; }
+  .page-container { padding-inline:1rem; }
+  .hero-title { font-size:2rem; word-break: break-word; }
+  .hero-content { padding:2rem 1.5rem; }
   .hero-actions { flex-direction:column; }
   .db-hero { flex-direction:column; align-items:flex-start; gap:1rem; padding:1.25rem 1rem; }
   .db-hero-right { width:100%; display:flex; flex-direction:column; gap:.5rem; }
