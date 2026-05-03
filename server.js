@@ -8,7 +8,9 @@ const { OAuth2Client } = require('google-auth-library');
 require('dotenv').config();
 
 const app    = express();
-const client = new OAuth2Client(process.env.VITE_GOOGLE_CLIENT_ID);
+// Use GOOGLE_CLIENT_ID first (backend var), fallback to VITE_GOOGLE_CLIENT_ID
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID;
+const client = new OAuth2Client(GOOGLE_CLIENT_ID);
 
 // Accept requests from localhost on any port (dev) or configured FRONTEND_URL (prod)
 app.use(cors({
@@ -18,9 +20,8 @@ app.use(cors({
       'http://localhost:5173', 'http://localhost:3000',
       'http://localhost:4173', 'http://127.0.0.1:5173',
     ];
-    // Allow requests with no origin (mobile apps, curl) or matching origins
     if (!origin || allowed.includes(origin)) callback(null, true);
-    else callback(null, true); // In dev, allow everything — restrict in prod via FRONTEND_URL
+    else callback(null, true);
   },
   credentials: true,
 }));
@@ -48,24 +49,15 @@ mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/estinvent
 app.get('/api/health', (_req, res) => res.json({ ok: true, ts: Date.now() }));
 
 // ── Email classification ──────────────────────────────────────────────────────
-// Admin = superusers (the founding team - Samy etc.)
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || 'admin@estin.dz').split(',').map(e => e.trim().toLowerCase());
-
-// Administration = school staff (direction, scolarité)
-// These emails typically have no underscore and no year pattern, not a club
 const ADMINISTRATION_EMAILS = (process.env.ADMINISTRATION_EMAILS || 'direction@estin.dz,scolarite@estin.dz,administration@estin.dz').split(',').map(e => e.trim().toLowerCase());
 
-// Club emails: clubname@estin.dz  — no underscore, no year/section pattern
-// Students: first_lastname@estin.dz or name.surname.year.group@estin.dz
 const isAdminEmail         = e => ADMIN_EMAILS.includes(e.toLowerCase());
 const isAdministrationEmail= e => ADMINISTRATION_EMAILS.includes(e.toLowerCase());
 
-// Detect if email looks like a club email vs student email
-// Club: no underscore AND no year pattern (1cp/2cp/1cs/2cs/3cs)
-// Student: has underscore OR has year pattern
 function classifyEmail(email) {
   const local = email.split('@')[0].toLowerCase();
-  const yearPattern = /[12](?:cp|cs)/;
+  const yearPattern = /[123](?:cp|cs)/;
   const hasUnderscore = local.includes('_');
   const hasDot = local.includes('.');
   const hasYear = yearPattern.test(local);
@@ -73,9 +65,7 @@ function classifyEmail(email) {
   if (isAdminEmail(email))          return 'admin';
   if (isAdministrationEmail(email)) return 'administration';
   if (hasUnderscore || hasYear)     return 'student';
-  if (!hasDot)                      return 'club_member'; // clubname@estin.dz — no dot, no underscore
-  // Ambiguous with dots only — could be professor or student without year
-  // Heuristic: if local has exactly 2 parts separated by dots → likely professor (p.nom or prenom.nom)
+  if (!hasDot)                      return 'club_member';
   const parts = local.split('.');
   if (parts.length <= 2) return 'professor';
   return 'student';
@@ -98,7 +88,6 @@ function parseStudentEmail(email) {
   return { year, section };
 }
 
-// Ownership: admin can do anything; owner can modify their own items
 function canModify(requesterEmail, requesterRole, ownerEmail) {
   if (requesterRole === 'admin') return true;
   return requesterEmail && ownerEmail &&
@@ -112,12 +101,12 @@ const UserSchema = new mongoose.Schema({
   email:      { type: String, required: true, unique: true, lowercase: true, trim: true },
   name:       { type: String, required: true },
   picture:    String,
-  role:       { type: String, enum: ['student','professor','club_member','administration','admin'], default: null },
+  role:       { type: String, enum: ['student','professor','club_member','administration','admin', null], default: null },
   studentId:  String,
   year:       String,
   section:    String,
-  speciality: { type: String, enum: ['CS','AI','IOT', null], default: null },
-  clubEmail:  String,   // club email linked to this student account
+  speciality: { type: String, enum: ['CS','AI','IOT', null, ''], default: null },
+  clubEmail:  String,
   department: String,
   title:      String,
   clubName:   String,
@@ -210,31 +199,23 @@ const Schedule = mongoose.model('Schedule', ScheduleSchema);
 // AUTH
 // ════════════════════════════════════════════════════════════════════════════
 app.post('/api/auth/google', async (req, res) => {
-  // Always respond with JSON — never let Express return HTML
-  res.setHeader('Content-Type', 'application/json');
   try {
     const { token } = req.body;
     if (!token) return res.status(400).json({ error: 'Token manquant.' });
 
-    const clientId = process.env.VITE_GOOGLE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID || '';
-    let ticket = null;
-
-    // Strategy 1: verify with explicit audience
-    if (clientId) {
-      try { ticket = await client.verifyIdToken({ idToken: token, audience: clientId }); }
-      catch (e1) { console.warn('[Auth] Audience check failed, trying without:', e1.message); }
-    }
-
-    // Strategy 2: verify without audience (works when client_id env is missing/wrong)
-    if (!ticket) {
-      try { ticket = await client.verifyIdToken({ idToken: token }); }
-      catch (e2) {
-        console.error('[Auth] Token invalid:', e2.message);
-        return res.status(401).json({
-          error: 'Token Google invalide. Assurez-vous que votre CLIENT_ID est correct dans le fichier .env et redémarrez le serveur.'
-        });
+    let ticket;
+    try {
+      ticket = await client.verifyIdToken({ idToken: token, audience: GOOGLE_CLIENT_ID });
+    } catch (verifyErr) {
+      // Fallback: verify without audience check
+      try {
+        ticket = await client.verifyIdToken({ idToken: token });
+      } catch (e2) {
+        console.error('Token verification failed:', e2.message);
+        return res.status(401).json({ error: 'Token Google invalide. Vérifiez GOOGLE_CLIENT_ID dans votre .env' });
       }
     }
+
     const payload   = ticket.getPayload();
     const email     = payload.email.toLowerCase();
 
@@ -244,11 +225,10 @@ app.post('/api/auth/google', async (req, res) => {
     const emailClass = classifyEmail(email);
     const autoRole = ['admin','administration'].includes(emailClass) ? emailClass
                    : emailClass === 'club_member' ? 'club_member'
-                   : null; // students and professors choose their role
+                   : null;
 
     let user = await User.findOne({ email });
     if (!user) {
-      // NEW USER — always create, never reject
       const parsed = parseStudentEmail(email);
       const clubName = emailClass === 'club_member' ? email.split('@')[0].toUpperCase() : null;
       user = await User.create({
@@ -266,7 +246,7 @@ app.post('/api/auth/google', async (req, res) => {
 
     res.json({
       success: true,
-      emailClass,                                         // send detected class to frontend
+      emailClass,
       needsRoleSelection: !user.role,
       user: {
         id: user._id, email: user.email, name: user.name,
@@ -276,8 +256,8 @@ app.post('/api/auth/google', async (req, res) => {
       },
     });
   } catch (err) {
-    console.error(err);
-    // Token errors handled above
+    console.error('Auth error:', err);
+    res.status(500).json({ error: 'Erreur serveur lors de l\'authentification. Veuillez réessayer.' });
   }
 });
 
@@ -387,7 +367,6 @@ app.post('/api/events/:id/register', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// Auto-cleanup: delete events that ended > 24h ago
 app.delete('/api/events/cleanup/past', async (req, res) => {
   try {
     const cutoff = new Date(Date.now() - 24 * 3600000);
@@ -477,7 +456,6 @@ app.put('/api/lost-found/:id', async (req, res) => {
     const allowed = ['title','description','category','location','status','resolvedAt'];
     const update  = {};
     allowed.forEach(k => { if (req.body[k] !== undefined) update[k] = req.body[k]; });
-    // If being resolved, delete it instead
     if (update.status === 'resolved') {
       await LostFound.findByIdAndDelete(req.params.id);
       return res.json({ success: true, deleted: true });
@@ -589,11 +567,13 @@ app.delete('/api/schedule/:id', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-
-// ── Global error handler — always returns JSON, never HTML ──────────────────
-app.use((err, _req, res, _next) => {
-  console.error('[Server Error]', err);
-  res.status(500).json({ error: err.message || 'Erreur serveur interne.' });
+// ════════════════════════════════════════════════════════════════════════════
+// GLOBAL JSON ERROR HANDLER — always returns JSON, never HTML
+// ════════════════════════════════════════════════════════════════════════════
+app.use((err, req, res, next) => {
+  console.error('Express error:', err.stack || err.message);
+  if (res.headersSent) return next(err);
+  res.status(err.status || 500).json({ error: err.message || 'Erreur serveur interne.' });
 });
 
 const PORT = process.env.PORT || 5000;

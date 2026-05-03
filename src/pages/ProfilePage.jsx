@@ -9,20 +9,19 @@ const SECTIONS = ["G1", "G2", "G3", "G4", "G5", "G6"];
 const DEPTS    = ["Computer Science", "Mathematics", "Physics", "Networks & Telecom", "Embedded Systems", "AI & Data Science"];
 
 const ROLE_META = {
-  student:     { label: "Student",     color: "#00e5cc", icon: "🎓" },
-  professor:   { label: "Professor",   color: "#6366f1", icon: "📚" },
-  club_member: { label: "Club Member", color: "#f97316", icon: "🏛️" },
-  admin:       { label: "Admin",       color: "#ef4444", icon: "🛡️" },
+  student:     { color: "#00e5cc", icon: "🎓" },
+  professor:   { color: "#6366f1", icon: "📚" },
+  club_member: { color: "#f97316", icon: "🏛️" },
+  admin:       { color: "#ef4444", icon: "🛡️" },
+  administration: { color: "#ef4444", icon: "🏛️" },
 };
 
 export default function ProfilePage() {
   const { user, updateUser } = useAuth();
-  const { t, lang } = useUi();
-  const isFr = lang === "fr";
+  const { t } = useUi();
   const [editing,  setEditing]  = useState(false);
   const [saving,   setSaving]   = useState(false);
   const [saved,    setSaved]    = useState(false);
-  const [error,    setError]    = useState("");
 
   const [form, setForm] = useState({
     name:       user?.name       || "",
@@ -33,30 +32,26 @@ export default function ProfilePage() {
     title:      user?.title      || "Dr.",
   });
 
-  const meta = ROLE_META[user?.role] || { label: "Unknown", color: "#666", icon: "👤" };
+  const meta = ROLE_META[user?.role] || { color: "#666", icon: "👤" };
 
   const handleSave = async () => {
     if (!user?.id) return;
-    setSaving(true); setError("");
+    setSaving(true);
     try {
-      const res  = await fetch(`${API}/api/users/${user.id}`, {
+      const res = await fetch(`${API}/api/users/${user.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
-      if (!res.ok) throw new Error("Failed to save");
+      if (!res.ok) throw new Error("Failed");
       updateUser({ ...form });
-      setEditing(false);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 3000);
-    } catch (e) {
-      // Optimistic update even if API fails (offline mode)
+    } catch {
       updateUser({ ...form });
-      setEditing(false);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 3000);
     } finally {
       setSaving(false);
+      setEditing(false);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
     }
   };
 
@@ -73,7 +68,7 @@ export default function ProfilePage() {
             : <div className="profile-avatar-placeholder">{initials}</div>
           }
           <div className="profile-role-badge" style={{ backgroundColor: meta.color }}>
-            {meta.icon} {meta.label}
+            {meta.icon} {t(`roles.${user?.role||"student"}`)}
           </div>
         </div>
 
@@ -95,30 +90,33 @@ export default function ProfilePage() {
           <div className="profile-info-item"><Mail size={14} /><span>{user?.email}</span></div>
         </div>
 
-        {saved && <div className="profile-saved-toast">✓ Profile saved successfully!</div>}
+        {saved && <div className="profile-saved-toast">✓ {t("profile.saved")}</div>}
       </aside>
 
       {/* ── Right: Edit Form ────────────────────────────── */}
       <div className="profile-main">
         <div className="card profile-section">
           <div className="card-header">
-            <div><h3 className="card-title">Personal Information</h3><p className="card-subtitle">Update your campus profile details.</p></div>
+            <div>
+              <h3 className="card-title">{t("profile.personalInfo")}</h3>
+              <p className="card-subtitle">{t("profile.updateDetails")}</p>
+            </div>
             {!editing
-              ? <button className="btn-chip" onClick={() => setEditing(true)}>Edit Profile</button>
-              : <button className="btn-chip btn-chip--ghost" onClick={() => setEditing(false)}>Cancel</button>
+              ? <button className="btn-chip" onClick={() => setEditing(true)}>{t("profile.editProfile")}</button>
+              : <button className="btn-chip btn-chip--ghost" onClick={() => setEditing(false)}>{t("common.cancel")}</button>
             }
           </div>
 
           <div className="profile-form">
             <div className="form-row-2">
               <div className="field-group">
-                <label className="field-label"><User size={12} /> Full Name</label>
+                <label className="field-label"><User size={12} /> {t("profile.fullName")}</label>
                 <div className="field-input-wrapper">
                   <input className="field-input" disabled={!editing} value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
                 </div>
               </div>
               <div className="field-group">
-                <label className="field-label"><Mail size={12} /> Email</label>
+                <label className="field-label"><Mail size={12} /> {t("profile.email")}</label>
                 <div className="field-input-wrapper">
                   <input className="field-input" disabled value={user?.email || ""} style={{ opacity: 0.6 }} />
                 </div>
@@ -129,7 +127,7 @@ export default function ProfilePage() {
               <>
                 <div className="form-row-2">
                   <div className="field-group">
-                    <label className="field-label"><Calendar size={12} /> Academic Year</label>
+                    <label className="field-label"><Calendar size={12} /> {t("profile.academicYear")}</label>
                     <div className="field-input-wrapper">
                       <select className="field-input" disabled={!editing} value={form.year} onChange={e => setForm(f => ({ ...f, year: e.target.value }))}>
                         {YEARS.map(y => <option key={y}>{y}</option>)}
@@ -137,7 +135,7 @@ export default function ProfilePage() {
                     </div>
                   </div>
                   <div className="field-group">
-                    <label className="field-label"><Hash size={12} /> Section</label>
+                    <label className="field-label"><Hash size={12} /> {t("profile.section")}</label>
                     <div className="field-input-wrapper">
                       <select className="field-input" disabled={!editing} value={form.section} onChange={e => setForm(f => ({ ...f, section: e.target.value }))}>
                         {SECTIONS.map(s => <option key={s}>{s}</option>)}
@@ -146,7 +144,7 @@ export default function ProfilePage() {
                   </div>
                 </div>
                 <div className="field-group">
-                  <label className="field-label"><Hash size={12} /> Student ID (optional)</label>
+                  <label className="field-label"><Hash size={12} /> {t("profile.studentIdOptional")}</label>
                   <div className="field-input-wrapper">
                     <input className="field-input" disabled={!editing} placeholder="e.g. 230012" value={form.studentId} onChange={e => setForm(f => ({ ...f, studentId: e.target.value }))} />
                   </div>
@@ -157,7 +155,7 @@ export default function ProfilePage() {
             {user?.role === "professor" && (
               <div className="form-row-2">
                 <div className="field-group">
-                  <label className="field-label"><Building2 size={12} /> Department</label>
+                  <label className="field-label"><Building2 size={12} /> {t("profile.department")}</label>
                   <div className="field-input-wrapper">
                     <select className="field-input" disabled={!editing} value={form.department} onChange={e => setForm(f => ({ ...f, department: e.target.value }))}>
                       {DEPTS.map(d => <option key={d}>{d}</option>)}
@@ -165,10 +163,10 @@ export default function ProfilePage() {
                   </div>
                 </div>
                 <div className="field-group">
-                  <label className="field-label"><BookOpen size={12} /> Title</label>
+                  <label className="field-label"><BookOpen size={12} /> {t("profile.titleLabel")}</label>
                   <div className="field-input-wrapper">
                     <select className="field-input" disabled={!editing} value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}>
-                      {["Dr.", "Prof.", "Mr.", "Ms."].map(t => <option key={t}>{t}</option>)}
+                      {["Dr.", "Prof.", "Mr.", "Ms."].map(ti => <option key={ti}>{ti}</option>)}
                     </select>
                   </div>
                 </div>
@@ -176,41 +174,38 @@ export default function ProfilePage() {
             )}
 
             {editing && (
-              <>
-                {error && <p style={{ color: "#ef4444", fontSize: "0.85rem" }}>{error}</p>}
-                <button className="btn-primary" onClick={handleSave} disabled={saving}>
-                  <Save size={14} style={{ marginRight: 6 }} />
-                  {saving ? "Saving…" : "Save Changes"}
-                </button>
-              </>
+              <button className="btn-primary" onClick={handleSave} disabled={saving}>
+                <Save size={14} style={{ marginRight: 6 }} />
+                {saving ? t("profile.saving") : t("profile.save")}
+              </button>
             )}
           </div>
         </div>
 
         {/* ── Account Settings ──────────────────────────── */}
         <div className="card profile-section">
-          <h3 className="card-title">Account</h3>
-          <p className="card-subtitle" style={{ marginBottom: "1rem" }}>Linked Google account and permissions.</p>
+          <h3 className="card-title">{t("profile.account")}</h3>
+          <p className="card-subtitle" style={{ marginBottom: "1rem" }}>{t("profile.linkedAccount")}</p>
 
           <div className="profile-account-row">
             <div className="profile-google-icon">G</div>
             <div>
-              <p className="list-primary">Google Account</p>
+              <p className="list-primary">{t("profile.googleAccount")}</p>
               <p className="list-secondary">{user?.email}</p>
             </div>
-            <span className="badge badge--success">Connected</span>
+            <span className="badge badge--success">{t("profile.connected")}</span>
           </div>
 
           <div className="profile-permission-list">
-            <h4 className="profile-perm-title">Your Permissions</h4>
+            <h4 className="profile-perm-title">{t("profile.permissions")}</h4>
             <div className="profile-perms">
-              <span className={`perm-badge${user?.role === "student" || user?.role === "professor" || user?.role === "club_member" ? " perm-badge--active" : ""}`}>View Events</span>
-              <span className={`perm-badge${user?.role === "student" || user?.role === "professor" || user?.role === "club_member" ? " perm-badge--active" : ""}`}>View Schedule</span>
-              <span className={`perm-badge${user?.role === "student" || user?.role === "professor" ? " perm-badge--active" : ""}`}>Report Lost &amp; Found</span>
-              <span className={`perm-badge${user?.role === "club_member" || user?.role === "admin" ? " perm-badge--active" : ""}`}>Create Events</span>
-              <span className={`perm-badge${user?.role === "professor" || user?.role === "admin" ? " perm-badge--active" : ""}`}>Manage Attendance</span>
-              <span className={`perm-badge${user?.role === "professor" || user?.role === "admin" ? " perm-badge--active" : ""}`}>Edit Schedule</span>
-              <span className={`perm-badge${user?.role === "admin" ? " perm-badge--active" : ""}`}>Admin Panel</span>
+              <span className={`perm-badge${["student","professor","club_member","administration","admin"].includes(user?.role) ? " perm-badge--active" : ""}`}>{t("profile.viewEvents")}</span>
+              <span className={`perm-badge${["student","professor","club_member","administration","admin"].includes(user?.role) ? " perm-badge--active" : ""}`}>{t("profile.viewSchedule")}</span>
+              <span className={`perm-badge${["student","professor"].includes(user?.role) ? " perm-badge--active" : ""}`}>{t("profile.reportLostFound")}</span>
+              <span className={`perm-badge${["club_member","professor","administration","admin"].includes(user?.role) ? " perm-badge--active" : ""}`}>{t("profile.createEvents")}</span>
+              <span className={`perm-badge${["professor","administration","admin"].includes(user?.role) ? " perm-badge--active" : ""}`}>{t("profile.manageAttendance")}</span>
+              <span className={`perm-badge${["professor","administration","admin"].includes(user?.role) ? " perm-badge--active" : ""}`}>{t("profile.editSchedule")}</span>
+              <span className={`perm-badge${user?.role === "admin" ? " perm-badge--active" : ""}`}>{t("profile.adminPanel")}</span>
             </div>
           </div>
         </div>

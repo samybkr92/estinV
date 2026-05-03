@@ -10,38 +10,38 @@ import {
   Sun, Moon, Cloudy, Globe, LogOut, ChevronDown, ShieldAlert,
 } from "lucide-react";
 
-const NOTIF_KEY = "estin_notifications";
-function getInitialNotifs() {
-  try {
-    const r = localStorage.getItem(NOTIF_KEY);
-    const p = r ? JSON.parse(r) : null;
-    return Array.isArray(p) && p.length ? p : [
-      { id:"n1", title:"Bienvenue sur Estinvents", body:"Votre plateforme campus ESTIN est prête.", meta:"Maintenant", unread:true, href:"/dashboard" },
-    ];
-  } catch { return []; }
+/* ── Professional SVG Logo ─────────────────────────────── */
+function EstinLogo({ size = 32 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ flexShrink: 0 }}>
+      <rect width="40" height="40" rx="10" fill="var(--primary)"/>
+      {/* Graduation cap */}
+      <path d="M20 11L8 17l12 6 12-6-12-6z" fill="white" opacity="0.95"/>
+      <path d="M14 20.5v5c0 0 2.5 2.5 6 2.5s6-2.5 6-2.5v-5L20 23l-6-2.5z" fill="white" opacity="0.8"/>
+      <rect x="30" y="17" width="2" height="6" rx="1" fill="white" opacity="0.7"/>
+      <circle cx="31" cy="24" r="1.5" fill="white" opacity="0.7"/>
+    </svg>
+  );
 }
 
 export default function MainLayout() {
   const { user, signOut, isProfessor, isClubMember, isAdministration, isAdmin } = useAuth();
-  const { t, theme, setTheme, lang, setLang } = useUi();
+  const { t, theme, setTheme, lang, setLang, isRTL } = useUi();
   const navigate = useNavigate();
 
   const displayName = user?.name || "";
-  const firstName   = displayName.split(" ")[0] || "là";
+  const firstName   = displayName.split(" ")[0] || (lang === "ar" ? "هناك" : "là");
   const initials    = displayName.split(" ").filter(Boolean).map(p=>p[0]).slice(0,2).join("").toUpperCase() || "E";
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifOpen,   setNotifOpen]   = useState(false);
   const [langOpen,    setLangOpen]    = useState(false);
   const [searchOpen,  setSearchOpen]  = useState(false);
-  const [notifs,      setNotifs]      = useState(getInitialNotifs);
+  // Real notifications only — starts empty, no fake data
+  const [notifs, setNotifs] = useState([]);
 
   const notifRef = useRef(null);
   const langRef  = useRef(null);
-
-  useEffect(() => {
-    try { localStorage.setItem(NOTIF_KEY, JSON.stringify(notifs)); } catch {}
-  }, [notifs]);
 
   useEffect(() => {
     const h = (e) => {
@@ -67,7 +67,6 @@ export default function MainLayout() {
   const handleSignOut = () => { signOut(); navigate("/login"); };
   const unread = notifs.filter(n=>n.unread).length;
 
-  // Theme icon cycle: light→dark→grey→light
   const themeIcon = theme === "dark" ? <Moon size={15}/> : theme === "grey" ? <Cloudy size={15}/> : <Sun size={15}/>;
   const themeNext = theme === "light" ? "dark" : theme === "dark" ? "grey" : "light";
   const themeTitle = theme === "light" ? t("themes.dark") : theme === "dark" ? t("themes.grey") : t("themes.light");
@@ -86,15 +85,21 @@ export default function MainLayout() {
     </NavLink>
   );
 
+  const LANGS = [
+    { code:"fr", label:"Français" },
+    { code:"en", label:"English" },
+    { code:"ar", flag:"🇩🇿", label:"العربية" },
+  ];
+
   return (
-    <div className={`app-shell dashboard-shell dot-grid-bg${sidebarOpen?" sidebar-is-open":""}`}>
+    <div className={`app-shell dashboard-shell dot-grid-bg${sidebarOpen?" sidebar-is-open":""}`} dir={isRTL ? "rtl" : "ltr"}>
       {sidebarOpen && <div className="sidebar-overlay" onClick={()=>setSidebarOpen(false)}/>}
 
       {/* ── SIDEBAR ──────────────────────────────────────── */}
       <aside className={`sidebar${sidebarOpen?" sidebar--open":""}`}>
         <div className="sidebar-header">
           <Link to="/" className="brand brand-link">
-            <div className="brand-mark">E</div>
+            <EstinLogo size={32} />
             <span className="brand-text">Estinvents</span>
           </Link>
           <Link to="/" className="sidebar-back-link">← {t("nav.backToSite")}</Link>
@@ -131,7 +136,7 @@ export default function MainLayout() {
             <User size={13}/> {t("nav.profile")}
           </NavLink>
           <button className="sidebar-small-link sidebar-small-link--signout" onClick={handleSignOut}>
-            <LogOut size={13}/> {lang==="fr"?"Déconnexion":"Sign Out"}
+            <LogOut size={13}/> {t("common.signOut")}
           </button>
         </div>
       </aside>
@@ -168,14 +173,16 @@ export default function MainLayout() {
             {/* Language */}
             <div ref={langRef} style={{position:"relative"}}>
               <button className="topbar-icon-btn topbar-lang-btn" onClick={()=>setLangOpen(o=>!o)}>
-                <Globe size={14}/><span className="topbar-lang-label">{lang.toUpperCase()}</span><ChevronDown size={10}/>
+                <Globe size={14}/>
+                <span className="topbar-lang-label">{lang.toUpperCase()}</span>
+                <ChevronDown size={10}/>
               </button>
               {langOpen && (
                 <div className="topbar-dropdown">
-                  {[["fr","🇫🇷 Français"],["en","🇬🇧 English"]].map(([l,label])=>(
-                    <button key={l}
-                      className={`topbar-dropdown-item${lang===l?" topbar-dropdown-item--active":""}`}
-                      onClick={()=>{setLang(l);setLangOpen(false);}}>
+                  {LANGS.map(({code,label})=>(
+                    <button key={code}
+                      className={`topbar-dropdown-item${lang===code?" topbar-dropdown-item--active":""}`}
+                      onClick={()=>{setLang(code);setLangOpen(false);}}>
                       {label}
                     </button>
                   ))}
@@ -183,30 +190,38 @@ export default function MainLayout() {
               )}
             </div>
 
-            {/* Notifications */}
+            {/* Notifications — real only, starts empty */}
             <div ref={notifRef} style={{position:"relative"}}>
               <button className="topbar-icon-btn topbar-notif-btn" onClick={()=>setNotifOpen(o=>!o)}>
                 <Bell size={15}/>
-                {unread>0 && <span className="topbar-badge">{unread}</span>}
+                {unread > 0 && <span className="topbar-badge">{unread}</span>}
               </button>
               {notifOpen && (
                 <div className="topbar-notifications">
                   <div className="topbar-notifications-header">
-                    <span>Notifications</span>
-                    <span className="topbar-notifications-count">{unread}</span>
+                    <span>
+                      {lang==="ar" ? "الإشعارات" : lang==="fr" ? "Notifications" : "Notifications"}
+                    </span>
+                    {unread > 0 && <span className="topbar-notifications-count">{unread}</span>}
                   </div>
-                  <ul className="topbar-notifications-list">
-                    {notifs.map(item=>(
-                      <li key={item.id}
-                        className={`topbar-notification${item.unread?" topbar-notification--unread":""}`}
-                        role="button" tabIndex={0}
-                        onClick={()=>handleNotifClick(item.id,item.href)}>
-                        <p className="topbar-notification-title">{item.title}</p>
-                        <p className="topbar-notification-body">{item.body}</p>
-                        <p className="topbar-notification-meta">{item.meta}</p>
-                      </li>
-                    ))}
-                  </ul>
+                  {notifs.length === 0 ? (
+                    <p style={{ textAlign:"center", color:"var(--text-muted)", fontSize:".82rem", padding:"1.5rem .5rem" }}>
+                      {lang==="ar" ? "لا توجد إشعارات" : lang==="fr" ? "Aucune notification" : "No notifications"}
+                    </p>
+                  ) : (
+                    <ul className="topbar-notifications-list">
+                      {notifs.map(item=>(
+                        <li key={item.id}
+                          className={`topbar-notification${item.unread?" topbar-notification--unread":""}`}
+                          role="button" tabIndex={0}
+                          onClick={()=>handleNotifClick(item.id,item.href)}>
+                          <p className="topbar-notification-title">{item.title}</p>
+                          <p className="topbar-notification-body">{item.body}</p>
+                          <p className="topbar-notification-meta">{item.meta}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               )}
             </div>

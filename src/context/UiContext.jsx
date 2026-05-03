@@ -5,10 +5,9 @@ const THEME_KEY  = "estin_ui_theme";
 const LANG_KEY   = "estin_ui_lang";
 const ACCENT_KEY = "estin_ui_accent";
 
-// ── 10 accent colours ─────────────────────────────────────────────────────
 export const ACCENT_COLORS = {
   teal:       { name:"Sarcelle",      hex:"#00e5cc", dark:"#00e5cc", shadow:"rgba(0,229,204,.3)"    },
-  skyblue:    { name:"Bleu ciel",     hex:"#1f6b8b", dark:"#1d576f", shadow:"rgb(19, 58, 75)"   },
+  skyblue:    { name:"Bleu ciel",     hex:"#1f6b8b", dark:"#1d576f", shadow:"rgb(19, 58, 75)"       },
   green:      { name:"Vert",          hex:"#22c55e", dark:"#22c55e", shadow:"rgba(34,197,94,.3)"    },
   darkgreen:  { name:"Vert foncé",    hex:"#0a3c1d", dark:"#0c3a1e", shadow:"rgba(21,128,61,.3)"    },
   purple:     { name:"Violet",        hex:"#441c69", dark:"#442265", shadow:"rgba(168,85,247,.3)"   },
@@ -16,40 +15,66 @@ export const ACCENT_COLORS = {
   pink:       { name:"Rose",          hex:"#a42d68", dark:"#a32767", shadow:"rgba(236,72,153,.3)"   },
   red:        { name:"Rouge",         hex:"#ff3131", dark:"#ff2323", shadow:"rgba(239,68,68,.3)"    },
   yellow:     { name:"Jaune",         hex:"#f5ce0b", dark:"#fad106", shadow:"rgba(202,138,4,.3)"    },
-  brown:      { name:"Marron",        hex:"#4d2d23", dark:"#492e24", shadow:"rgba(65, 29, 17, 0.77)"    },
+  brown:      { name:"Marron",        hex:"#4d2d23", dark:"#492e24", shadow:"rgba(65,29,17,.77)"    },
 };
 
-// ── Full translations EN / FR ─────────────────────────────────────────────
 const T = {
   en: {
     nav:{ events:"Events", professors:"Professors", news:"News", about:"About", login:"Log in", dashboard:"Dashboard", backToSite:"Back to site", mainMenu:"Main Menu", lostFound:"Lost & Found", schedule:"Schedule", profile:"Profile", admin:"Admin Panel", attendance:"Attendance" },
     layout:{ searchPlaceholder:"Search events, schedules, news…", topbarWelcome:"Hello, {name}", topbarSubtitle:"ESTIN Campus Platform" },
     dashboard:{ greeting_morning:"Good morning", greeting_afternoon:"Good afternoon", greeting_evening:"Good evening", todaySchedule:"Today's Schedule", upcomingEvents:"Upcoming Events", facultyStatus:"Faculty Status", noClasses:"No classes today.", noEvents:"No upcoming events.", noAttendance:"No attendance records yet.", lostFoundBanner:"Lost something on campus?", lostFoundBannerSub:"Browse found items or report a loss.", goToLostFound:"Lost & Found", liveLabel:"Live" },
     events:{ title:"Campus Calendar", noEvents:"No events yet. Check back soon.", noResults:"No results for", createEvent:"New Event", register:"Register", registered:"✓ Registered", deleteConfirm:"Delete this event?", deleteMsg:"This will permanently remove the event.", editEvent:"Edit Event" },
-    attendance:{ title:"Professor Attendance", addRecord:"Add Record", updateStatus:"Update Status", noRecords:"No attendance records for this date.", present:"Present", delayed:"Delayed", cancelled:"Cancelled", editRecord:"Edit" },
-    lostFound:{ title:"Lost & Found", reportItem:"Report Item", noItems:"No items match your filters.", markResolved:"Mark Resolved", editItem:"Edit", contactReporter:"Contact" },
-    news:{ title:"Campus News", postArticle:"Post Article", noArticles:"No articles yet.", trending:"Trending", subscribe:"Subscribe", weeklyBriefing:"Weekly Briefing", editArticle:"Edit" },
-    schedule:{ title:"Weekly Schedule", addSession:"Add Session", noSlots:"No sessions found.", cancelSession:"Cancel Session", restoreSession:"Restore", editSession:"Edit Session" },
-    profile:{ title:"My Profile", editProfile:"Edit Profile", save:"Save Changes", saving:"Saving…", saved:"Profile saved!", permissions:"Your Permissions", account:"Account" },
-    about:{ title:"About ESTIN" },
+    attendance:{ title:"Professor Attendance", addRecord:"Add Record", updateStatus:"Update Status", noRecords:"No attendance records for this date.", present:"Present", delayed:"Delayed", cancelled:"Cancelled", editRecord:"Edit", professor:"Professor", choose:"Choose…", delay:"Delay (min)", notes:"Notes", reason:"Optional reason…", department:"Department", course:"Course", room:"Room", start:"Start", status:"Status", today:"Today's Summary", activity:"Recent Activity", free:"Free" },
+    lostFound:{ title:"Lost & Found", reportItem:"Report Item", noItems:"No items match your filters.", markResolved:"Mark Resolved", editItem:"Edit", contactReporter:"Contact", lost:"LOST", found:"FOUND", type:"Type", category:"Category", location:"Location", photo:"Photo", optional:"(optional)", yourName:"Your name", contactEmail:"Contact email", description:"Description", report:"Report item", submit:"Submit" },
+    news:{ title:"Campus News", postArticle:"Post Article", noArticles:"No articles yet.", trending:"Trending", subscribe:"Subscribe", weeklyBriefing:"Weekly Briefing", editArticle:"Edit", recentArticles:"Recent Articles", featured:"Featured", category:"Category", summary:"Summary", content:"Content", title2:"Title", noCategory:"No articles in this category.", firstArticle:"First article", publish:"Publish", receiveNews:"Receive campus news every Monday morning.", yourEmail:"your@estin.dz", subscribed:"✓ Subscribed!" },
+    schedule:{ title:"Weekly Schedule", addSession:"Add Session", noSlots:"No sessions found.", cancelSession:"Cancel Session", restoreSession:"Restore", editSession:"Edit Session", course:"Course", code:"Code", professor:"Professor", room:"Room", day:"Day", start:"Start", end:"End", type:"Type", year:"Year", group:"Group", speciality:"Speciality", reason:"Reason (optional)…", confirm:"Confirm Cancellation", free:"Free", legend:"Legend", cancelled:"CANCELLED", semester:"Semester" },
+    profile:{ title:"My Profile", editProfile:"Edit Profile", save:"Save Changes", saving:"Saving…", saved:"Profile saved successfully!", permissions:"Your Permissions", account:"Account", personalInfo:"Personal Information", updateDetails:"Update your campus profile details.", fullName:"Full Name", email:"Email", academicYear:"Academic Year", section:"Section", studentId:"Student ID", studentIdOptional:"Student ID (optional)", department:"Department", titleLabel:"Title", linkedAccount:"Linked Google account and permissions.", googleAccount:"Google Account", connected:"Connected", viewEvents:"View Events", viewSchedule:"View Schedule", reportLostFound:"Report Lost & Found", createEvents:"Create Events", manageAttendance:"Manage Attendance", editSchedule:"Edit Schedule", adminPanel:"Admin Panel" },
+    about:{ title:"About ESTIN", badge:"About ESTIN", heroTitle:"Higher School of Information and Digital Technologies", heroSub:"Located in Amizour, Béjaïa — ESTIN is Algeria's leading engineering school dedicated to information technology, training innovators since 2018.", visitSite:"Visit estin.dz ↗", mission:"Our Mission", missionText:"Train highly qualified engineers in computer science and information technology, capable of innovating and contributing to Algeria's digital transformation.", vision:"Our Vision", visionText:"Become a nationally and internationally recognised excellence centre for research, technology transfer and the training of digital engineers.", specialities:"Our 3 Specialities", students:"Students", classrooms:"Classrooms", labs:"Research Labs", specs:"Specialities", madeWith:"Made with love by", teamSub:"A team of six ESTIN students who built this platform from scratch.", contactInfo:"Contact Information", address:"Address", administration:"Administration", academic:"Academic Office", clubs:"Student Clubs" },
+    admin:{ title:"Admin Panel", loggedAs:"Logged in as", overview:"Overview", events:"Events", lostFound:"Lost & Found", news:"News", totalUsers:"Total Users", attendanceLogs:"Attendance Logs", recentEvents:"Recent Events", openLostFound:"Open Lost & Found", allEvents:"All Events", allLostFound:"All Lost & Found Items", allNews:"All News Articles", noEvents:"No events.", noItems:"No items.", noArticles:"No articles.", title2:"Title", kind:"Kind", location:"Location", date:"Date", registered:"Registered", type:"Type", category:"Category", reporter:"Reporter", status:"Status", author:"Author", featured:"Featured", published:"Published", actions:"Actions", loading:"Loading admin data…" },
     roles:{ student:"Student", professor:"Professor", club_member:"Club Member", administration:"Administration", admin:"Admin" },
-    common:{ cancel:"Cancel", delete:"Delete", edit:"Edit", save:"Save", loading:"Loading…", confirm:"Confirm", back:"← Back", all:"All", week:"Week", list:"List", search:"Search…" },
+    common:{ cancel:"Cancel", delete:"Delete", edit:"Edit", save:"Save", loading:"Loading…", confirm:"Confirm", back:"← Back", all:"All", week:"Week", list:"List", search:"Search…", signOut:"Sign Out" },
     themes:{ light:"Light", dark:"Dark", grey:"Grey", color:"Interface Color" },
+    roleSelect:{ hello:"Hello, {name}!", subtitle:"Tell us your role to access the ESTIN platform.", iAmStudent:"I am a student", studentDesc:"Schedule, events, lost & found and news.", iAmProfessor:"I am a professor", professorDesc:"Attendance, schedules, events and news.", back:"← Back", detected:"Detected from your email — please verify.", academicYear:"Academic year", speciality:"Speciality", group:"Group", studentId:"Student ID", matricule:"e.g. 230012", title:"Title", dept:"Department", clubQuestion:"Are you a member of a club?", clubDesc:"If you belong to an ESTIN club, you can link your club account to post events.", inClub:"Yes, I'm in a club", inClubDesc:"I want to link my club account", noClub:"No, I'm just a student", noClubDesc:"Standard campus access", clubEmailTitle:"Your club's email address", clubEmailDesc:"Enter the official club address (format: clubname@estin.dz). It must be different from your personal address.", clubEmailPlaceholder:"e.g. soai@estin.dz", skip:"Skip this step", saving:"Saving…", next:"Next →", continue:"Continue →", finish:"Finish →" },
+    login:{ title:"Estinvents", subtitle:"ESTIN Campus Platform", portal:"Student & Faculty Portal", serverOnline:"Server connected", serverOffline:"Server offline — start the backend", authenticating:"Authenticating…", footerNote:"Sign in with your @estin.dz address. All ESTIN students and faculty can access the platform.", returnHome:"Back to homepage", continueGoogle:"Continue with Google" },
+    landing:{ heroKicker:"Estinvents Platform · ESTIN Béjaïa", heroTitle:"Your Campus,", heroTitleSpan:" Centralized.", heroSub:"The all-in-one hub for university life — connecting students and faculty to events, schedules, lost & found and campus news.", getStarted:"Get Started →", learnMore:"Learn More", ecosystem:"Ecosystem", ecosystemTitle:"Everything you need", ecosystemSub:"Campus modules designed for the modern ESTIN student academic experience.", privacy:"Privacy", terms:"Terms" },
   },
   fr: {
     nav:{ events:"Événements", professors:"Professeurs", news:"Actualités", about:"À propos", login:"Connexion", dashboard:"Tableau de bord", backToSite:"Retour au site", mainMenu:"Menu principal", lostFound:"Objets perdus", schedule:"Emploi du temps", profile:"Mon profil", admin:"Administration système", attendance:"Présences" },
     layout:{ searchPlaceholder:"Rechercher événements, cours, actualités…", topbarWelcome:"Bonjour, {name}", topbarSubtitle:"Plateforme Campus ESTIN" },
     dashboard:{ greeting_morning:"Bonjour", greeting_afternoon:"Bon après-midi", greeting_evening:"Bonsoir", todaySchedule:"Emploi du temps du jour", upcomingEvents:"Événements à venir", facultyStatus:"Présence des enseignants", noClasses:"Aucun cours prévu aujourd'hui.", noEvents:"Aucun événement à venir.", noAttendance:"Aucune présence enregistrée aujourd'hui.", lostFoundBanner:"Vous avez perdu quelque chose sur le campus ?", lostFoundBannerSub:"Consultez les objets trouvés ou signalez une perte.", goToLostFound:"Objets perdus", liveLabel:"En direct" },
     events:{ title:"Calendrier du campus", noEvents:"Aucun événement pour le moment.", noResults:"Aucun résultat pour", createEvent:"Nouvel événement", register:"S'inscrire", registered:"✓ Inscrit(e)", deleteConfirm:"Supprimer cet événement ?", deleteMsg:"Cette action est irréversible.", editEvent:"Modifier l'événement" },
-    attendance:{ title:"Présences des professeurs", addRecord:"Ajouter un enregistrement", updateStatus:"Mettre à jour le statut", noRecords:"Aucune présence pour cette date.", present:"Présent", delayed:"En retard", cancelled:"Annulé", editRecord:"Modifier" },
-    lostFound:{ title:"Objets perdus & trouvés", reportItem:"Signaler un objet", noItems:"Aucun objet correspondant.", markResolved:"Marquer comme résolu", editItem:"Modifier", contactReporter:"Contacter" },
-    news:{ title:"Actualités du campus", postArticle:"Publier un article", noArticles:"Aucun article pour le moment.", trending:"Tendances", subscribe:"S'abonner", weeklyBriefing:"Bulletin hebdomadaire", editArticle:"Modifier l'article" },
-    schedule:{ title:"Emploi du temps", addSession:"Ajouter une séance", noSlots:"Aucune séance trouvée.", cancelSession:"Annuler la séance", restoreSession:"Rétablir", editSession:"Modifier la séance" },
-    profile:{ title:"Mon profil", editProfile:"Modifier le profil", save:"Enregistrer", saving:"Enregistrement…", saved:"Profil enregistré !", permissions:"Mes permissions", account:"Compte" },
-    about:{ title:"À propos d'ESTIN" },
+    attendance:{ title:"Présences des professeurs", addRecord:"Ajouter un enregistrement", updateStatus:"Mettre à jour le statut", noRecords:"Aucune présence pour cette date.", present:"Présent", delayed:"En retard", cancelled:"Annulé", editRecord:"Modifier", professor:"Professeur", choose:"Choisir…", delay:"Retard (min)", notes:"Notes", reason:"Motif optionnel…", department:"Département", course:"Matière", room:"Salle", start:"Heure début", status:"Statut", today:"Résumé du jour", activity:"Activité récente", free:"Libre" },
+    lostFound:{ title:"Objets perdus & trouvés", reportItem:"Signaler un objet", noItems:"Aucun objet correspondant.", markResolved:"Marquer comme résolu", editItem:"Modifier", contactReporter:"Contacter", lost:"PERDU", found:"TROUVÉ", type:"Type", category:"Catégorie", location:"Lieu", photo:"Photo", optional:"(optionnel)", yourName:"Votre nom", contactEmail:"E-mail de contact", description:"Description", report:"Signaler un objet", submit:"Soumettre" },
+    news:{ title:"Actualités du campus", postArticle:"Publier un article", noArticles:"Aucun article pour le moment.", trending:"Tendances", subscribe:"S'abonner", weeklyBriefing:"Bulletin hebdomadaire", editArticle:"Modifier l'article", recentArticles:"Articles récents", featured:"À la une", category:"Catégorie", summary:"Résumé", content:"Contenu", title2:"Titre", noCategory:"Aucun article dans cette catégorie.", firstArticle:"Premier article", publish:"Publier", receiveNews:"Recevez les actualités du campus chaque lundi matin.", yourEmail:"votre@estin.dz", subscribed:"✓ Abonné !" },
+    schedule:{ title:"Emploi du temps", addSession:"Ajouter une séance", noSlots:"Aucune séance trouvée.", cancelSession:"Annuler la séance", restoreSession:"Rétablir", editSession:"Modifier la séance", course:"Matière", code:"Code", professor:"Professeur", room:"Salle", day:"Jour", start:"Début", end:"Fin", type:"Type", year:"Année", group:"Groupe", speciality:"Spécialité", reason:"Motif (optionnel)…", confirm:"Confirmer l'annulation", free:"Libre", legend:"Légende", cancelled:"ANNULÉ", semester:"Semestre" },
+    profile:{ title:"Mon profil", editProfile:"Modifier le profil", save:"Enregistrer", saving:"Enregistrement…", saved:"Profil enregistré !", permissions:"Mes permissions", account:"Compte", personalInfo:"Informations personnelles", updateDetails:"Mettez à jour les détails de votre profil campus.", fullName:"Nom complet", email:"E-mail", academicYear:"Année académique", section:"Section", studentId:"Matricule", studentIdOptional:"Matricule (optionnel)", department:"Département", titleLabel:"Titre", linkedAccount:"Compte Google lié et permissions.", googleAccount:"Compte Google", connected:"Connecté", viewEvents:"Voir les événements", viewSchedule:"Voir l'emploi du temps", reportLostFound:"Signaler objet perdu", createEvents:"Créer des événements", manageAttendance:"Gérer les présences", editSchedule:"Modifier l'emploi du temps", adminPanel:"Panneau d'administration" },
+    about:{ title:"À propos d'ESTIN", badge:"À propos d'ESTIN", heroTitle:"École Supérieure en Technologies de l'Information et du Numérique", heroSub:"Située à Amizour, Béjaïa — ESTIN est la grande école algérienne dédiée aux technologies de l'information, formant depuis 2018 la prochaine génération d'ingénieurs innovants.", visitSite:"Visiter estin.dz ↗", mission:"Notre Mission", missionText:"Former des ingénieurs hautement qualifiés en informatique et technologies de l'information, capables d'innover et de contribuer à la transformation numérique de l'Algérie.", vision:"Notre Vision", visionText:"Devenir un centre d'excellence reconnu nationalement et internationalement pour la recherche, le transfert de technologie et la formation d'ingénieurs du numérique.", specialities:"Nos 3 Spécialités", students:"Étudiants", classrooms:"Salles de cours", labs:"Labos de recherche", specs:"Spécialités", madeWith:"Fait avec amour par", teamSub:"Une équipe de six étudiants ESTIN qui ont construit cette plateforme de zéro.", contactInfo:"Informations de contact", address:"Adresse", administration:"Administration", academic:"Scolarité", clubs:"Clubs étudiants" },
+    admin:{ title:"Panneau d'administration", loggedAs:"Connecté en tant que", overview:"Aperçu", events:"Événements", lostFound:"Objets perdus", news:"Actualités", totalUsers:"Utilisateurs totaux", attendanceLogs:"Enregistrements de présence", recentEvents:"Événements récents", openLostFound:"Objets perdus ouverts", allEvents:"Tous les événements", allLostFound:"Tous les objets perdus", allNews:"Tous les articles", noEvents:"Aucun événement.", noItems:"Aucun objet.", noArticles:"Aucun article.", title2:"Titre", kind:"Type", location:"Lieu", date:"Date", registered:"Inscrits", type:"Type", category:"Catégorie", reporter:"Rapporteur", status:"Statut", author:"Auteur", featured:"À la une", published:"Publié", actions:"Actions", loading:"Chargement des données admin…" },
     roles:{ student:"Étudiant(e)", professor:"Professeur(e)", club_member:"Membre de club", administration:"Administration", admin:"Admin" },
-    common:{ cancel:"Annuler", delete:"Supprimer", edit:"Modifier", save:"Enregistrer", loading:"Chargement…", confirm:"Confirmer", back:"← Retour", all:"Tous", week:"Semaine", list:"Liste", search:"Rechercher…" },
+    common:{ cancel:"Annuler", delete:"Supprimer", edit:"Modifier", save:"Enregistrer", loading:"Chargement…", confirm:"Confirmer", back:"← Retour", all:"Tous", week:"Semaine", list:"Liste", search:"Rechercher…", signOut:"Déconnexion" },
     themes:{ light:"Clair", dark:"Sombre", grey:"Gris", color:"Couleur d'interface" },
+    roleSelect:{ hello:"Bonjour, {name} !", subtitle:"Dites-nous votre rôle pour accéder à la plateforme ESTIN.", iAmStudent:"Je suis étudiant(e)", studentDesc:"Emploi du temps, événements, objets perdus et actualités.", iAmProfessor:"Je suis professeur(e)", professorDesc:"Présences, emplois du temps, événements et actualités.", back:"← Retour", detected:"Détecté depuis votre adresse e-mail — veuillez vérifier.", academicYear:"Année académique", speciality:"Spécialité", group:"Groupe", studentId:"Matricule", matricule:"ex. 230012", title:"Titre", dept:"Département", clubQuestion:"Êtes-vous membre d'un club ?", clubDesc:"Si vous faites partie d'un club ESTIN, vous pouvez lier votre compte club pour publier des événements.", inClub:"Oui, je suis dans un club", inClubDesc:"Je veux lier mon compte club", noClub:"Non, je suis simple étudiant(e)", noClubDesc:"Accès standard au campus", clubEmailTitle:"Adresse e-mail de votre club", clubEmailDesc:"Entrez l'adresse officielle de votre club (format: nomclub@estin.dz). Elle doit être différente de votre adresse personnelle.", clubEmailPlaceholder:"ex. soai@estin.dz", skip:"Ignorer cette étape", saving:"Enregistrement…", next:"Suivant →", continue:"Continuer →", finish:"Terminer →" },
+    login:{ title:"Estinvents", subtitle:"Plateforme Campus ESTIN", portal:"Portail étudiant & enseignant", serverOnline:"Serveur connecté", serverOffline:"Serveur hors ligne — démarrez le backend", authenticating:"Authentification en cours…", footerNote:"Connectez-vous avec votre adresse @estin.dz. Tous les étudiants et enseignants ESTIN peuvent accéder à la plateforme.", returnHome:"Retour à l'accueil", continueGoogle:"Continuer avec Google" },
+    landing:{ heroKicker:"Plateforme Estinvents · ESTIN Béjaïa", heroTitle:"Votre Campus,", heroTitleSpan:" Centralisé.", heroSub:"Le hub tout-en-un pour la vie universitaire — connectant étudiants et enseignants aux événements, emplois du temps, objets perdus et actualités du campus ESTIN.", getStarted:"Commencer →", learnMore:"En savoir plus", ecosystem:"Écosystème", ecosystemTitle:"Tout ce dont vous avez besoin", ecosystemSub:"Des modules campus conçus pour l'expérience académique moderne de l'étudiant ESTIN.", privacy:"Confidentialité", terms:"Conditions" },
+  },
+  ar: {
+    nav:{ events:"الفعاليات", professors:"الأساتذة", news:"الأخبار", about:"حول", login:"تسجيل الدخول", dashboard:"لوحة التحكم", backToSite:"العودة للموقع", mainMenu:"القائمة الرئيسية", lostFound:"المفقودات والمكتشفات", schedule:"الجدول الزمني", profile:"ملفي الشخصي", admin:"لوحة الإدارة", attendance:"الحضور" },
+    layout:{ searchPlaceholder:"بحث في الفعاليات والجداول والأخبار...", topbarWelcome:"مرحباً، {name}", topbarSubtitle:"منصة حرم ESTIN" },
+    dashboard:{ greeting_morning:"صباح الخير", greeting_afternoon:"مساء الخير", greeting_evening:"مساء النور", todaySchedule:"جدول اليوم", upcomingEvents:"الفعاليات القادمة", facultyStatus:"حضور الأساتذة", noClasses:"لا توجد حصص اليوم.", noEvents:"لا توجد فعاليات قادمة.", noAttendance:"لا توجد سجلات حضور اليوم.", lostFoundBanner:"هل فقدت شيئاً في الحرم الجامعي؟", lostFoundBannerSub:"تصفح الأشياء الموجودة أو أبلغ عن فقدان.", goToLostFound:"المفقودات والمكتشفات", liveLabel:"مباشر" },
+    events:{ title:"تقويم الحرم الجامعي", noEvents:"لا توجد فعاليات حتى الآن.", noResults:"لا نتائج لـ", createEvent:"فعالية جديدة", register:"تسجيل", registered:"✓ مسجل", deleteConfirm:"حذف هذه الفعالية؟", deleteMsg:"لا يمكن التراجع عن هذا الإجراء.", editEvent:"تعديل الفعالية" },
+    attendance:{ title:"حضور الأساتذة", addRecord:"إضافة سجل", updateStatus:"تحديث الحالة", noRecords:"لا توجد سجلات حضور لهذا التاريخ.", present:"حاضر", delayed:"متأخر", cancelled:"ملغى", editRecord:"تعديل", professor:"الأستاذ", choose:"اختر...", delay:"التأخير (دقيقة)", notes:"ملاحظات", reason:"سبب اختياري...", department:"القسم", course:"المادة", room:"القاعة", start:"بداية", status:"الحالة", today:"ملخص اليوم", activity:"النشاط الأخير", free:"حر" },
+    lostFound:{ title:"المفقودات والمكتشفات", reportItem:"الإبلاغ عن عنصر", noItems:"لا توجد عناصر تطابق بحثك.", markResolved:"تحديد كمحلول", editItem:"تعديل", contactReporter:"تواصل", lost:"مفقود", found:"موجود", type:"النوع", category:"الفئة", location:"الموقع", photo:"صورة", optional:"(اختياري)", yourName:"اسمك", contactEmail:"بريد التواصل", description:"وصف", report:"الإبلاغ عن عنصر", submit:"إرسال" },
+    news:{ title:"أخبار الحرم الجامعي", postArticle:"نشر مقال", noArticles:"لا توجد مقالات حتى الآن.", trending:"الأكثر انتشاراً", subscribe:"اشتراك", weeklyBriefing:"النشرة الأسبوعية", editArticle:"تعديل المقال", recentArticles:"المقالات الأخيرة", featured:"مميز", category:"الفئة", summary:"ملخص", content:"المحتوى", title2:"العنوان", noCategory:"لا توجد مقالات في هذه الفئة.", firstArticle:"أول مقال", publish:"نشر", receiveNews:"تلقّ أخبار الحرم كل يوم اثنين صباحاً.", yourEmail:"بريدك@estin.dz", subscribed:"✓ مشترك!" },
+    schedule:{ title:"الجدول الزمني الأسبوعي", addSession:"إضافة حصة", noSlots:"لا توجد حصص.", cancelSession:"إلغاء الحصة", restoreSession:"استعادة", editSession:"تعديل الحصة", course:"المادة", code:"الرمز", professor:"الأستاذ", room:"القاعة", day:"اليوم", start:"البداية", end:"النهاية", type:"النوع", year:"السنة", group:"المجموعة", speciality:"التخصص", reason:"سبب (اختياري)...", confirm:"تأكيد الإلغاء", free:"حر", legend:"مفتاح الألوان", cancelled:"ملغى", semester:"الفصل" },
+    profile:{ title:"ملفي الشخصي", editProfile:"تعديل الملف", save:"حفظ التغييرات", saving:"جارٍ الحفظ...", saved:"تم حفظ الملف بنجاح!", permissions:"صلاحياتي", account:"الحساب", personalInfo:"المعلومات الشخصية", updateDetails:"حدّث بيانات ملفك الجامعي.", fullName:"الاسم الكامل", email:"البريد الإلكتروني", academicYear:"السنة الدراسية", section:"الشعبة", studentId:"رقم التسجيل", studentIdOptional:"رقم التسجيل (اختياري)", department:"القسم", titleLabel:"اللقب", linkedAccount:"حساب Google المرتبط والصلاحيات.", googleAccount:"حساب Google", connected:"متصل", viewEvents:"عرض الفعاليات", viewSchedule:"عرض الجدول الزمني", reportLostFound:"الإبلاغ عن مفقودات", createEvents:"إنشاء فعاليات", manageAttendance:"إدارة الحضور", editSchedule:"تعديل الجدول", adminPanel:"لوحة الإدارة" },
+    about:{ title:"حول ESTIN", badge:"حول ESTIN", heroTitle:"المدرسة العليا لتكنولوجيات المعلومات والرقمنة", heroSub:"تقع في أميزور، بجاية — ESTIN هي المدرسة العليا الجزائرية المتخصصة في تكنولوجيا المعلومات، تُخرّج جيل المبتكرين منذ 2018.", visitSite:"زيارة estin.dz ↗", mission:"مهمتنا", missionText:"تكوين مهندسين متخصصين في علوم الحاسوب وتكنولوجيا المعلومات، قادرين على الابتكار والمساهمة في التحول الرقمي للجزائر.", vision:"رؤيتنا", visionText:"أن نصبح مركزاً متميزاً معترفاً به وطنياً ودولياً في البحث العلمي ونقل التكنولوجيا وتكوين مهندسي الرقمنة.", specialities:"تخصصاتنا الثلاثة", students:"طالب", classrooms:"قاعة دراسية", labs:"مخبر بحث", specs:"تخصص", madeWith:"صُنع بمحبة من", teamSub:"فريق من ستة طلاب ESTIN بنوا هذه المنصة من الصفر.", contactInfo:"معلومات الاتصال", address:"العنوان", administration:"الإدارة", academic:"شؤون الطلبة", clubs:"أندية الطلبة" },
+    admin:{ title:"لوحة الإدارة", loggedAs:"تسجيل الدخول بـ", overview:"نظرة عامة", events:"الفعاليات", lostFound:"المفقودات", news:"الأخبار", totalUsers:"مجموع المستخدمين", attendanceLogs:"سجلات الحضور", recentEvents:"الفعاليات الأخيرة", openLostFound:"المفقودات المفتوحة", allEvents:"كل الفعاليات", allLostFound:"كل عناصر المفقودات", allNews:"كل المقالات", noEvents:"لا توجد فعاليات.", noItems:"لا توجد عناصر.", noArticles:"لا توجد مقالات.", title2:"العنوان", kind:"النوع", location:"الموقع", date:"التاريخ", registered:"مسجل", type:"النوع", category:"الفئة", reporter:"المُبلّغ", status:"الحالة", author:"الكاتب", featured:"مميز", published:"منشور", actions:"إجراءات", loading:"جارٍ تحميل بيانات الإدارة..." },
+    roles:{ student:"طالب/ة", professor:"أستاذ/ة", club_member:"عضو نادي", administration:"الإدارة", admin:"مدير" },
+    common:{ cancel:"إلغاء", delete:"حذف", edit:"تعديل", save:"حفظ", loading:"جارٍ التحميل...", confirm:"تأكيد", back:"رجوع →", all:"الكل", week:"أسبوع", list:"قائمة", search:"بحث...", signOut:"تسجيل الخروج" },
+    themes:{ light:"فاتح", dark:"داكن", grey:"رمادي", color:"لون الواجهة" },
+    roleSelect:{ hello:"مرحباً، {name}!", subtitle:"أخبرنا بدورك للوصول إلى منصة ESTIN.", iAmStudent:"أنا طالب/ة", studentDesc:"الجدول الزمني، الفعاليات، المفقودات والأخبار.", iAmProfessor:"أنا أستاذ/ة", professorDesc:"الحضور، الجداول الزمنية، الفعاليات والأخبار.", back:"رجوع →", detected:"تم الكشف من بريدك الإلكتروني — يرجى التحقق.", academicYear:"السنة الدراسية", speciality:"التخصص", group:"المجموعة", studentId:"رقم التسجيل", matricule:"مثال: 230012", title:"اللقب", dept:"القسم", clubQuestion:"هل أنت عضو في نادٍ؟", clubDesc:"إذا كنت عضواً في نادٍ ESTIN، يمكنك ربط حسابك بحساب النادي لنشر الفعاليات.", inClub:"نعم، أنا في نادٍ", inClubDesc:"أريد ربط حساب النادي", noClub:"لا، أنا طالب عادي", noClubDesc:"الوصول القياسي للحرم", clubEmailTitle:"بريد ناديك الإلكتروني", clubEmailDesc:"أدخل العنوان الرسمي لناديك (صيغة: اسم_النادي@estin.dz). يجب أن يكون مختلفاً عن عنوانك الشخصي.", clubEmailPlaceholder:"مثال: soai@estin.dz", skip:"تخطي هذه الخطوة", saving:"جارٍ الحفظ...", next:"التالي →", continue:"متابعة →", finish:"إنهاء →" },
+    login:{ title:"Estinvents", subtitle:"منصة حرم ESTIN", portal:"بوابة الطلاب والأساتذة", serverOnline:"الخادم متصل", serverOffline:"الخادم غير متصل — شغّل الخادم الخلفي", authenticating:"جارٍ المصادقة...", footerNote:"سجّل الدخول بعنوان @estin.dz. يمكن لجميع طلاب وأساتذة ESTIN الوصول إلى المنصة.", returnHome:"العودة للصفحة الرئيسية", continueGoogle:"المتابعة مع Google" },
+    landing:{ heroKicker:"منصة Estinvents · ESTIN بجاية", heroTitle:"حرمك الجامعي،", heroTitleSpan:" مُوحَّد.", heroSub:"المنصة الشاملة للحياة الجامعية — تربط الطلاب والأساتذة بالفعاليات والجداول والمفقودات وأخبار حرم ESTIN.", getStarted:"ابدأ الآن ←", learnMore:"اعرف أكثر", ecosystem:"النظام البيئي", ecosystemTitle:"كل ما تحتاجه", ecosystemSub:"وحدات الحرم الجامعي مصممة لتجربة طالب ESTIN الأكاديمية الحديثة.", privacy:"الخصوصية", terms:"الشروط" },
   },
 };
 
@@ -59,23 +84,21 @@ function getStored(key, fallback, valid) {
   return valid.includes(v) ? v : fallback;
 }
 
-// Apply CSS accent vars synchronously (called in useLayoutEffect)
 function applyAccentVars(accentKey, theme) {
   const a    = ACCENT_COLORS[accentKey] || ACCENT_COLORS.teal;
   const hex  = theme === "dark" ? (a.dark || a.hex) : a.hex;
   const root = document.documentElement;
   root.style.setProperty("--primary",        hex);
   root.style.setProperty("--primary-shadow", a.shadow);
-  root.style.setProperty("--primary-soft",   hex + "1a");  // 10% opacity
-  root.style.setProperty("--sidebar-active", hex + "22");  // sidebar highlight = accent colour
+  root.style.setProperty("--primary-soft",   hex + "1a");
+  root.style.setProperty("--sidebar-active", hex + "22");
 }
 
 export function UiProvider({ children }) {
   const [theme,  setThemeState]  = useState(() => getStored(THEME_KEY,  "light", ["light","dark","grey"]));
-  const [lang,   setLangState]   = useState(() => getStored(LANG_KEY,   "fr",    ["en","fr"]));
+  const [lang,   setLangState]   = useState(() => getStored(LANG_KEY,   "fr",    ["en","fr","ar"]));
   const [accent, setAccentState] = useState(() => getStored(ACCENT_KEY, "teal",  Object.keys(ACCENT_COLORS)));
 
-  // Apply theme class/attr synchronously before paint (useLayoutEffect)
   useLayoutEffect(() => {
     const html = document.documentElement;
     html.classList.remove("dark","grey");
@@ -86,36 +109,35 @@ export function UiProvider({ children }) {
     localStorage.setItem(THEME_KEY, theme);
   }, [theme]);
 
-  // Apply accent vars synchronously before paint
   useLayoutEffect(() => {
     applyAccentVars(accent, theme);
     localStorage.setItem(ACCENT_KEY, accent);
   }, [accent, theme]);
 
-  // Apply lang/dir
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.documentElement.dir  = "ltr";
+    document.documentElement.dir  = lang === "ar" ? "rtl" : "ltr";
     localStorage.setItem(LANG_KEY, lang);
   }, [lang]);
 
   const setTheme  = (v) => setThemeState(["light","dark","grey"].includes(v) ? v : "light");
-  const setLang   = (v) => setLangState(["en","fr"].includes(v) ? v : "fr");
+  const setLang   = (v) => setLangState(["en","fr","ar"].includes(v) ? v : "fr");
   const setAccent = (v) => setAccentState(ACCENT_COLORS[v] ? v : "teal");
   const toggleTheme = () => setThemeState(p => p === "light" ? "dark" : p === "dark" ? "grey" : "light");
 
-  // Simple translation function — always reads from current state, no stale closure
   function t(key, vars) {
     const parts   = key.split(".");
     const resolve = (obj) => parts.reduce((acc, p) => acc?.[p], obj);
-    let value = resolve(T[lang]) ?? resolve(T.en) ?? key;
+    let value = resolve(T[lang]) ?? resolve(T.fr) ?? resolve(T.en) ?? key;
     if (typeof value !== "string") return key;
     if (vars) value = value.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? `{${k}}`);
     return value;
   }
 
+  const isRTL = lang === "ar";
+
   return (
-    <UiContext.Provider value={{ theme, setTheme, toggleTheme, lang, setLang, accent, setAccent, t, ACCENT_COLORS }}>
+    <UiContext.Provider value={{ theme, setTheme, toggleTheme, lang, setLang, accent, setAccent, t, ACCENT_COLORS, isRTL }}>
       {children}
     </UiContext.Provider>
   );

@@ -1,17 +1,10 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useUi } from "../context/UiContext.jsx";
 import { useNavigate } from "react-router-dom";
-import { Users, CalendarDays, ClipboardCheck, PackageSearch, Newspaper, BarChart2, ShieldAlert, Trash2, CheckCircle, X } from "lucide-react";
+import { Users, CalendarDays, ClipboardCheck, PackageSearch, Newspaper, ShieldAlert, Trash2, CheckCircle, X } from "lucide-react";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
-
-const STAT_CARDS = [
-  { key: "users",      label: "Total Users",    icon: Users,          color: "#00e5cc" },
-  { key: "events",     label: "Events",          icon: CalendarDays,   color: "#6366f1" },
-  { key: "attendance", label: "Attendance Logs", icon: ClipboardCheck, color: "#22c55e" },
-  { key: "lostfound",  label: "Lost & Found",    icon: PackageSearch,  color: "#f97316" },
-  { key: "news",       label: "News Articles",   icon: Newspaper,      color: "#ec4899" },
-];
 
 async function countCollection(endpoint) {
   try {
@@ -23,16 +16,16 @@ async function countCollection(endpoint) {
 
 export default function AdminPage() {
   const { user, isAdmin } = useAuth();
+  const { t, lang } = useUi();
   const navigate = useNavigate();
 
-  const [stats,  setStats]   = useState({});
-  const [events, setEvents]  = useState([]);
-  const [lf,     setLf]      = useState([]);
-  const [news,   setNews]    = useState([]);
-  const [tab,    setTab]     = useState("overview");
+  const [stats,   setStats]   = useState({});
+  const [events,  setEvents]  = useState([]);
+  const [lf,      setLf]      = useState([]);
+  const [news,    setNews]    = useState([]);
+  const [tab,     setTab]     = useState("overview");
   const [loading, setLoading] = useState(true);
 
-  // Guard
   useEffect(() => {
     if (!isAdmin) navigate("/dashboard", { replace: true });
   }, [isAdmin]);
@@ -68,8 +61,13 @@ export default function AdminPage() {
   };
 
   const resolveLf = async (id) => {
-    try { await fetch(`${API}/api/lost-found/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "resolved" }) }); } catch {}
-    setLf(p => p.map(i => i._id === id ? { ...i, status: "resolved" } : i));
+    try {
+      await fetch(`${API}/api/lost-found/${id}`, {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "resolved", autoResolve: true }),
+      });
+    } catch {}
+    setLf(p => p.filter(i => i._id !== id));
   };
 
   const deleteNews = async (id) => {
@@ -80,7 +78,19 @@ export default function AdminPage() {
 
   if (!isAdmin) return null;
 
-  const TABS = ["overview", "events", "lost & found", "news"];
+  const STAT_CARDS = [
+    { key: "events",     label: t("admin.events"),        icon: CalendarDays,   color: "#00e5cc" },
+    { key: "attendance", label: t("admin.attendanceLogs"), icon: ClipboardCheck, color: "#22c55e" },
+    { key: "lostfound",  label: t("admin.lostFound"),     icon: PackageSearch,  color: "#f97316" },
+    { key: "news",       label: t("admin.news"),           icon: Newspaper,      color: "#ec4899" },
+  ];
+
+  const TABS = [
+    { key:"overview",   label: t("admin.overview") },
+    { key:"events",     label: t("admin.events") },
+    { key:"lostfound",  label: t("admin.lostFound") },
+    { key:"news",       label: t("admin.news") },
+  ];
 
   return (
     <div className="page-grid">
@@ -89,22 +99,22 @@ export default function AdminPage() {
           <div>
             <h2 className="card-title" style={{ fontSize: "1.4rem" }}>
               <ShieldAlert size={20} color="#ef4444" style={{ marginRight: 8, verticalAlign: "middle" }} />
-              Admin Panel
+              {t("admin.title")}
             </h2>
-            <p className="card-subtitle">Logged in as <strong>{user?.email}</strong></p>
+            <p className="card-subtitle">{t("admin.loggedAs")} <strong>{user?.email}</strong></p>
           </div>
         </div>
 
         {/* Tabs */}
         <div className="admin-tabs">
-          {TABS.map(t => (
-            <button key={t} className={`admin-tab${tab === t ? " admin-tab--active" : ""}`} onClick={() => setTab(t)}>
-              {t.charAt(0).toUpperCase() + t.slice(1)}
+          {TABS.map(tb => (
+            <button key={tb.key} className={`admin-tab${tab === tb.key ? " admin-tab--active" : ""}`} onClick={() => setTab(tb.key)}>
+              {tb.label}
             </button>
           ))}
         </div>
 
-        {loading && <p className="lf-empty">Loading admin data…</p>}
+        {loading && <p className="lf-empty">{t("admin.loading")}</p>}
 
         {/* ── Overview ─────────────────────────────────── */}
         {!loading && tab === "overview" && (
@@ -121,7 +131,7 @@ export default function AdminPage() {
 
             <div className="admin-overview-grid">
               <div className="card admin-overview-section">
-                <h3 className="card-title" style={{ marginBottom: "0.8rem" }}>Recent Events</h3>
+                <h3 className="card-title" style={{ marginBottom: "0.8rem" }}>{t("admin.recentEvents")}</h3>
                 {events.slice(0, 5).map(ev => (
                   <div key={ev._id} className="admin-row">
                     <div className="admin-row-info">
@@ -131,10 +141,11 @@ export default function AdminPage() {
                     <button className="admin-delete-btn" onClick={() => deleteEvent(ev._id)}><Trash2 size={14} /></button>
                   </div>
                 ))}
+                {events.length === 0 && <p className="card-subtitle">{t("admin.noEvents")}</p>}
               </div>
 
               <div className="card admin-overview-section">
-                <h3 className="card-title" style={{ marginBottom: "0.8rem" }}>Open Lost & Found</h3>
+                <h3 className="card-title" style={{ marginBottom: "0.8rem" }}>{t("admin.openLostFound")}</h3>
                 {lf.filter(i => i.status === "open").slice(0, 5).map(item => (
                   <div key={item._id} className="admin-row">
                     <div className="admin-row-info">
@@ -147,6 +158,7 @@ export default function AdminPage() {
                     </div>
                   </div>
                 ))}
+                {lf.filter(i=>i.status==="open").length === 0 && <p className="card-subtitle">{t("admin.noItems")}</p>}
               </div>
             </div>
           </>
@@ -155,11 +167,18 @@ export default function AdminPage() {
         {/* ── Events Management ────────────────────────── */}
         {!loading && tab === "events" && (
           <div className="card">
-            <h3 className="card-title" style={{ marginBottom: "1rem" }}>All Events ({events.length})</h3>
+            <h3 className="card-title" style={{ marginBottom: "1rem" }}>{t("admin.allEvents")} ({events.length})</h3>
             <div className="attendance-table-wrapper">
               <table className="attendance-table">
                 <thead>
-                  <tr><th>Title</th><th>Kind</th><th>Location</th><th>Date</th><th>Registered</th><th>Actions</th></tr>
+                  <tr>
+                    <th>{t("admin.title2")}</th>
+                    <th>{t("admin.kind")}</th>
+                    <th>{t("admin.location")}</th>
+                    <th>{t("admin.date")}</th>
+                    <th>{t("admin.registered")}</th>
+                    <th>{t("admin.actions")}</th>
+                  </tr>
                 </thead>
                 <tbody>
                   {events.map(ev => (
@@ -174,7 +193,7 @@ export default function AdminPage() {
                       </td>
                     </tr>
                   ))}
-                  {events.length === 0 && <tr><td colSpan={6} style={{ textAlign: "center", color: "var(--color-text-muted)", padding: "1.5rem" }}>No events.</td></tr>}
+                  {events.length === 0 && <tr><td colSpan={6} style={{ textAlign:"center", color:"var(--text-muted)", padding:"1.5rem" }}>{t("admin.noEvents")}</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -182,13 +201,20 @@ export default function AdminPage() {
         )}
 
         {/* ── Lost & Found Management ──────────────────── */}
-        {!loading && tab === "lost & found" && (
+        {!loading && tab === "lostfound" && (
           <div className="card">
-            <h3 className="card-title" style={{ marginBottom: "1rem" }}>All Lost & Found Items ({lf.length})</h3>
+            <h3 className="card-title" style={{ marginBottom: "1rem" }}>{t("admin.allLostFound")} ({lf.length})</h3>
             <div className="attendance-table-wrapper">
               <table className="attendance-table">
                 <thead>
-                  <tr><th>Type</th><th>Title</th><th>Category</th><th>Reporter</th><th>Status</th><th>Actions</th></tr>
+                  <tr>
+                    <th>{t("admin.type")}</th>
+                    <th>{t("admin.title2")}</th>
+                    <th>{t("admin.category")}</th>
+                    <th>{t("admin.reporter")}</th>
+                    <th>{t("admin.status")}</th>
+                    <th>{t("admin.actions")}</th>
+                  </tr>
                 </thead>
                 <tbody>
                   {lf.map(item => (
@@ -198,19 +224,20 @@ export default function AdminPage() {
                       <td>{item.category}</td>
                       <td>{item.reporterName}</td>
                       <td>
-                        <span className={`badge ${item.status === "resolved" ? "badge--success" : ""}`} style={item.status !== "resolved" ? { background: "rgba(249,115,22,.1)", color: "#c2410c" } : {}}>
+                        <span className={`badge ${item.status === "resolved" ? "badge--success" : ""}`}
+                          style={item.status !== "resolved" ? { background:"rgba(249,115,22,.1)", color:"#c2410c" } : {}}>
                           {item.status}
                         </span>
                       </td>
                       <td>
-                        <div style={{ display: "flex", gap: "0.4rem" }}>
-                          {item.status === "open" && <button className="admin-resolve-btn" title="Mark resolved" onClick={() => resolveLf(item._id)}><CheckCircle size={14} /></button>}
+                        <div style={{ display:"flex", gap:"0.4rem" }}>
+                          {item.status === "open" && <button className="admin-resolve-btn" title={t("lostFound.markResolved")} onClick={() => resolveLf(item._id)}><CheckCircle size={14} /></button>}
                           <button className="admin-delete-btn" onClick={() => deleteLf(item._id)}><Trash2 size={14} /></button>
                         </div>
                       </td>
                     </tr>
                   ))}
-                  {lf.length === 0 && <tr><td colSpan={6} style={{ textAlign: "center", color: "var(--color-text-muted)", padding: "1.5rem" }}>No items.</td></tr>}
+                  {lf.length === 0 && <tr><td colSpan={6} style={{ textAlign:"center", color:"var(--text-muted)", padding:"1.5rem" }}>{t("admin.noItems")}</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -220,16 +247,23 @@ export default function AdminPage() {
         {/* ── News Management ──────────────────────────── */}
         {!loading && tab === "news" && (
           <div className="card">
-            <h3 className="card-title" style={{ marginBottom: "1rem" }}>All News Articles ({news.length})</h3>
+            <h3 className="card-title" style={{ marginBottom: "1rem" }}>{t("admin.allNews")} ({news.length})</h3>
             <div className="attendance-table-wrapper">
               <table className="attendance-table">
                 <thead>
-                  <tr><th>Title</th><th>Category</th><th>Author</th><th>Featured</th><th>Published</th><th>Actions</th></tr>
+                  <tr>
+                    <th>{t("admin.title2")}</th>
+                    <th>{t("admin.category")}</th>
+                    <th>{t("admin.author")}</th>
+                    <th>{t("admin.featured")}</th>
+                    <th>{t("admin.published")}</th>
+                    <th>{t("admin.actions")}</th>
+                  </tr>
                 </thead>
                 <tbody>
                   {news.map(a => (
                     <tr key={a._id}>
-                      <td style={{ fontWeight: 500 }}>{a.title}</td>
+                      <td style={{ fontWeight:500 }}>{a.title}</td>
                       <td>{a.category}</td>
                       <td>{a.author}</td>
                       <td>{a.featured ? <CheckCircle size={14} color="#22c55e" /> : <X size={14} color="#9ca3af" />}</td>
@@ -237,7 +271,7 @@ export default function AdminPage() {
                       <td><button className="admin-delete-btn" onClick={() => deleteNews(a._id)}><Trash2 size={14} /></button></td>
                     </tr>
                   ))}
-                  {news.length === 0 && <tr><td colSpan={6} style={{ textAlign: "center", color: "var(--color-text-muted)", padding: "1.5rem" }}>No articles.</td></tr>}
+                  {news.length === 0 && <tr><td colSpan={6} style={{ textAlign:"center", color:"var(--text-muted)", padding:"1.5rem" }}>{t("admin.noArticles")}</td></tr>}
                 </tbody>
               </table>
             </div>

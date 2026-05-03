@@ -7,70 +7,65 @@ import { ShieldCheck, GraduationCap, ArrowLeft, Wifi, WifiOff } from "lucide-rea
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 export default function LoginPage() {
-  const [error,    setError]    = useState("");
-  const [loading,  setLoading]  = useState(false);
-  const [online,   setOnline]   = useState(null); // null = checking
+  const [error,    setError]   = useState("");
+  const [loading,  setLoading] = useState(false);
+  const [online,   setOnline]  = useState(true);
+  const [checking, setChecking]= useState(true);
   const googleBtnRef = useRef(null);
   const { setUser } = useAuth();
-  const { lang }    = useUi();
-  const navigate    = useNavigate();
-  const isFr = lang === "fr";
+  const { lang, setLang, t } = useUi();
+  const navigate = useNavigate();
 
-  // ── Check server reachability ───────────────────────────
+  // Check server
   useEffect(() => {
-    fetch(`${API}/api/health`, { signal: AbortSignal.timeout(4000) })
-      .then(r => r.ok ? setOnline(true) : setOnline(false))
-      .catch(() => setOnline(false));
+    fetch(`${API}/api/health`, { method:"GET" })
+      .then(() => setOnline(true))
+      .catch(() => setOnline(false))
+      .finally(() => setChecking(false));
   }, []);
 
-  // ── Google callback ─────────────────────────────────────
   const handleGoogleCallback = async (credentialResponse) => {
     setError(""); setLoading(true);
     try {
       const res = await fetch(`${API}/api/auth/google`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method:"POST",
+        headers:{ "Content-Type":"application/json" },
         body: JSON.stringify({ token: credentialResponse.credential }),
       });
 
-      // Parse JSON safely — server ALWAYS returns JSON now
+      // Always try to parse JSON — our server now always returns JSON
       let data;
-      const text = await res.text();
       try {
-        data = JSON.parse(text);
+        data = await res.json();
       } catch {
-        // Shouldn't happen with our fixed server, but just in case
-        console.error("Non-JSON server response:", text.slice(0, 200));
-        setError(isFr
-          ? "Erreur serveur : réponse inattendue. Vérifiez que le backend est bien démarré."
-          : "Server error: unexpected response. Make sure the backend is running."
-        );
+        // If parsing fails, the server returned non-JSON (should not happen with fixed server)
+        setError(t("login.serverError") || "Server returned an invalid response. Make sure GOOGLE_CLIENT_ID is set in your .env file.");
         setLoading(false);
         return;
       }
 
       if (res.ok && data.success) {
         setUser(data.user);
-        setOnline(true);
         if (data.needsRoleSelection) navigate("/select-role");
-        else navigate("/dashboard", { state: { fromLogin: true } });
+        else navigate("/dashboard", { state:{ fromLogin:true } });
       } else {
-        setError(data.error || (isFr ? "Accès refusé." : "Access denied."));
+        setError(data.error || "Access denied.");
         setOnline(true);
       }
     } catch (e) {
-      console.error("Login network error:", e);
-      setError(isFr
-        ? "Impossible de joindre le serveur. Assurez-vous que le backend est démarré (`node server.js` sur le port 5000)."
-        : "Cannot reach server. Make sure the backend is running (`node server.js` on port 5000)."
+      console.error("Login error:", e);
+      setError(
+        lang === "ar"
+          ? "تعذّر الوصول إلى الخادم. تأكد من تشغيل الخادم على المنفذ 5000."
+          : lang === "fr"
+          ? "Impossible de joindre le serveur. Assurez-vous que le backend est démarré sur le port 5000."
+          : "Cannot reach server. Make sure the backend is running on port 5000."
       );
       setOnline(false);
-    } finally {
-      setLoading(false);
-    }
+    } finally { setLoading(false); }
   };
 
-  // ── Render Google button ────────────────────────────────
+  // Re-render Google button when language changes
   useEffect(() => {
     const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
     if (!clientId) return;
@@ -78,118 +73,116 @@ export default function LoginPage() {
     const renderBtn = () => {
       if (!window.google || !googleBtnRef.current) return;
       try {
-        window.google.accounts.id.cancel(); // reset any previous state
         window.google.accounts.id.initialize({
           client_id: clientId,
           callback: handleGoogleCallback,
           auto_select: false,
           cancel_on_tap_outside: true,
-          ux_mode: "popup",
         });
         window.google.accounts.id.renderButton(googleBtnRef.current, {
           theme: "outline",
           size: "large",
-          width: googleBtnRef.current.offsetWidth || 300,
+          width: "100%",
           text: "continue_with",
           shape: "pill",
-          locale: isFr ? "fr" : "en",
+          locale: lang === "ar" ? "ar" : lang === "fr" ? "fr" : "en",
         });
-      } catch (e) {
-        console.error("Google button render error:", e);
+      } catch(e) { console.error("Google init error:", e); }
+    };
+
+    if (window.google) { renderBtn(); }
+    else {
+      const script = document.querySelector('script[src*="accounts.google.com"]');
+      if (script) {
+        script.addEventListener("load", renderBtn);
+        return () => script.removeEventListener("load", renderBtn);
+      } else {
+        const s = document.createElement("script");
+        s.src = "https://accounts.google.com/gsi/client";
+        s.async = true; s.defer = true; s.onload = renderBtn;
+        document.head.appendChild(s);
       }
-    };
-
-    // Retry a few times in case the GSI script hasn't loaded yet
-    let attempts = 0;
-    const tryRender = () => {
-      if (window.google) { renderBtn(); return; }
-      if (attempts++ < 10) setTimeout(tryRender, 300);
-    };
-    tryRender();
-
-    // Also listen for script load
-    const script = document.querySelector('script[src*="accounts.google.com"]');
-    if (script) script.addEventListener("load", renderBtn);
-    return () => script?.removeEventListener("load", renderBtn);
-  }, [lang]); // re-render when language changes
+    }
+  }, [lang]);
 
   const noClientId = !import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
+  const LANGS = [
+    { code:"fr", label:"FR" },
+    { code:"en", label:"EN" },
+    { code:"ar", label:"عر" },
+  ];
+
   return (
-    <div className="login-shell">
+    <div className="login-shell" dir={lang === "ar" ? "rtl" : "ltr"}>
       <main className="login-container">
         <div className="login-glass-card">
 
-          {/* ── Branding ──────────────────────────────────── */}
+          {/* Language selector on login page */}
+          <div className="login-lang-row">
+            {LANGS.map(l => (
+              <button
+                key={l.code}
+                className={`login-lang-btn${lang === l.code ? " login-lang-btn--active" : ""}`}
+                onClick={() => setLang(l.code)}
+              >
+                {l.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Branding */}
           <div className="login-branding">
             <div className="login-icon-circle">
               <GraduationCap size={28} color="var(--primary)" />
             </div>
-            <h1 className="login-title">Estinvents</h1>
-            <p className="login-subtitle">
-              {isFr ? "Plateforme Campus ESTIN" : "ESTIN Campus Platform"}
-            </p>
+            <h1 className="login-title">{t("login.title")}</h1>
+            <p className="login-subtitle">{t("login.subtitle")}</p>
           </div>
 
           <div className="login-divider">
-            <span>{isFr ? "Portail étudiant & enseignant" : "Student & Faculty Portal"}</span>
+            <span>{t("login.portal")}</span>
           </div>
 
-          {/* ── Server status ─────────────────────────────── */}
-          <div className="login-server-status">
-            {online === null && (
-              <span style={{ color:"rgba(255,255,255,.4)", fontSize:".75rem" }}>
-                {isFr ? "Connexion au serveur…" : "Connecting to server…"}
-              </span>
-            )}
-            {online === true && (
-              <><Wifi size={12} color="#22c55e"/><span style={{ color:"#22c55e" }}>{isFr ? "Serveur connecté" : "Server connected"}</span></>
-            )}
-            {online === false && (
-              <><WifiOff size={12} color="#ef4444"/><span style={{ color:"#ef4444" }}>
-                {isFr ? "Serveur hors ligne — lancez : node server.js" : "Server offline — run: node server.js"}
-              </span></>
-            )}
-          </div>
+          {/* Server status */}
+          {!checking && (
+            <div className="login-server-status">
+              {online
+                ? <><Wifi size={12} color="#22c55e" /><span style={{color:"#22c55e"}}>{t("login.serverOnline")}</span></>
+                : <><WifiOff size={12} color="#ef4444" /><span style={{color:"#ef4444"}}>{t("login.serverOffline")}</span></>
+              }
+            </div>
+          )}
 
-          {/* ── Google Button ──────────────────────────────── */}
+          {/* Google Button */}
           <div className="login-action-area">
             {noClientId ? (
               <div className="login-setup-notice">
-                <p style={{ margin:0 }}>⚙️ {isFr
-                  ? <>Ajoutez <code>VITE_GOOGLE_CLIENT_ID=...</code> dans votre fichier <code>.env</code></>
-                  : <>Add <code>VITE_GOOGLE_CLIENT_ID=...</code> to your <code>.env</code> file</>
-                }</p>
+                <p>⚙️ Add <code>VITE_GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_ID</code> to your <code>.env</code> file to enable login.</p>
               </div>
             ) : (
-              <div ref={googleBtnRef} className="google-btn-wrapper" style={{ minHeight:44 }} />
+              <div ref={googleBtnRef} className="google-btn-wrapper" />
             )}
 
             {loading && (
-              <p style={{ textAlign:"center", fontSize:".82rem", color:"rgba(255,255,255,.4)", marginTop:".75rem" }}>
-                {isFr ? "Vérification en cours…" : "Verifying…"}
+              <p style={{ textAlign:"center", fontSize:".85rem", color:"rgba(255,255,255,.4)", marginTop:".8rem" }}>
+                {t("login.authenticating")}
               </p>
             )}
 
             {error && (
-              <div className="error-badge" style={{ marginTop:"1rem" }}>
-                <ShieldCheck size={14} style={{ flexShrink:0 }}/>
-                <span style={{ fontSize:".82rem", lineHeight:1.45 }}>{error}</span>
+              <div className="error-badge">
+                <ShieldCheck size={15} />
+                <span>{error}</span>
               </div>
             )}
           </div>
 
-          {/* ── Footer note ───────────────────────────────── */}
-          <p className="login-footer-note">
-            {isFr
-              ? <>Connectez-vous avec votre adresse <strong>@estin.dz</strong>.<br/>Tous les étudiants et enseignants ESTIN peuvent accéder à la plateforme.</>
-              : <>Sign in with your <strong>@estin.dz</strong> address.<br/>All ESTIN students and faculty can access the platform.</>
-            }
-          </p>
+          <p className="login-footer-note">{t("login.footerNote")}</p>
 
           <Link to="/" className="login-return-link">
             <ArrowLeft size={13} />
-            {isFr ? "Retour à l'accueil" : "Back to homepage"}
+            {t("login.returnHome")}
           </Link>
         </div>
       </main>
