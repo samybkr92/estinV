@@ -544,7 +544,8 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
 .db-quicknav-label { font-size:.88rem;font-weight:600;color:var(--text); }
 .db-quicknav-desc { font-size:.76rem;color:var(--text-muted); }
 .db-quicknav-arrow { color:var(--text-muted); }
-.db-grid { display:grid;grid-template-columns:repeat(2, 1fr);gap:1.25rem; width: 100%; }
+.db-grid { display:grid;grid-template-columns:repeat(2, 1fr); grid-auto-rows: 1fr; gap:1.25rem; width: 100%; }
+.db-widget { display: flex; flex-direction: column; min-height: 280px; }
 .db-empty { display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;padding:2.5rem 1rem;text-align:center;color:var(--text-muted); }
 .db-empty p { margin:0;font-size:.88rem; }
 .db-events-list { list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.6rem; }
