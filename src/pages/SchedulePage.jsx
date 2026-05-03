@@ -96,7 +96,7 @@ export default function SchedulePage() {
       } else {
         const res  = await fetch(`${API}/api/schedule`, {
           method:"POST", headers:{"Content-Type":"application/json"},
-          body: JSON.stringify({ ...form, ownerEmail: user?.email }),
+          body: JSON.stringify({ ...form, type: form.type.toLowerCase(), ownerEmail: user?.email }),
         });
         const data = await res.json();
         if (res.ok) { setSlots(p => [...p, data]); toast(t("schedule.addSession"),"success"); }
@@ -371,8 +371,8 @@ export default function SchedulePage() {
                 <div className="field-group">
                   <label className="field-label">{t("schedule.type")}</label>
                   <div className="field-input-wrapper">
-                    <select className="field-input" value={form.type} onChange={e=>setForm(f=>({...f,type:e.target.value}))}>
-                      {TYPES.map(tp => <option key={tp}>{tp.toUpperCase()}</option>)}
+                    <select className="field-input" value={form.type} onChange={e=>setForm(f=>({...f,type:e.target.value.toLowerCase()}))}>
+                      {TYPES.map(tp => <option key={tp} value={tp}>{tp.toUpperCase()}</option>)}
                     </select>
                   </div>
                 </div>
@@ -444,7 +444,7 @@ export default function SchedulePage() {
 
       <ConfirmDialog
         open={Boolean(confirmDel)}
-        title={t("schedule.deleteConfirm")||t("common.delete")}
+        title={t("schedule.deleteConfirm")}
         message={t("events.deleteMsg")}
         confirmLabel={t("common.delete")} danger loading={deleting}
         onConfirm={handleDelete} onCancel={() => setConfirmDel(null)}

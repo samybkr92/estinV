@@ -59,7 +59,7 @@ export default function DashboardPage() {
   }, [user?.year, user?.section]);
 
   const firstName  = user?.name?.split(" ")[0] || "";
-  const todayDow   = (new Date().getDay() + 6) % 7; // Mon=0
+  const todayDow   = new Date().getDay(); // Sun=0, matches new UiContext order
   const todaySlots = schedule
     .filter(s => s.dayOfWeek === todayDow && !s.cancelled)
     .sort((a,b) => a.startTime.localeCompare(b.startTime));
@@ -147,8 +147,8 @@ export default function DashboardPage() {
                       <p className="schedule-meta">
                         {slot.room} · {slot.professor}
                         {" · "}<span className="sched-type-tag"
-                          style={{ background: slot.type==="tp"?"#f9731618":slot.type==="td"?"#6366f118":"#0ea5e918",
-                                   color:      slot.type==="tp"?"#f97316":slot.type==="td"?"#6366f1":"#0ea5e9" }}>
+                          style={{ background: slot.type?.toLowerCase()==="tp"?"#f9731618":slot.type?.toLowerCase()==="td"?"#6366f118":"#0ea5e918",
+                                   color:      slot.type?.toLowerCase()==="tp"?"#f97316":slot.type?.toLowerCase()==="td"?"#6366f1":"#0ea5e9" }}>
                           {slot.type?.toUpperCase()}
                         </span>
                       </p>
