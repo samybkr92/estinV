@@ -112,7 +112,7 @@ export default function ProfilePage() {
               <div className="field-group">
                 <label className="field-label"><User size={12} /> {t("profile.fullName")}</label>
                 <div className="field-input-wrapper">
-                  <input className="field-input" disabled={!editing} value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
+                  <input className="field-input" disabled value={form.name} style={{ opacity: 0.6 }} />
                 </div>
               </div>
               <div className="field-group">
