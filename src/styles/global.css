@@ -930,12 +930,12 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
 @media (max-width:600px) {
   .page-container { padding-inline:1rem; overflow: visible !important; }
   .navbar .page-container, .navbar-inner { overflow: visible !important; }
-  .hero-card { height: 180px; max-width: 100%; }
-  .hero-title { font-size: 1.35rem; margin-bottom: 0.2rem; }
-  .hero-content { padding: 0.4rem 1rem; }
+  .hero-card { height: 210px; max-width: 100%; }
+  .hero-title { font-size: 1.3rem; margin-bottom: 0.2rem; }
+  .hero-content { padding: 0.8rem 1rem; }
   .hero-subtitle { display: none; }
-  .hero-actions { flex-direction: column !important; gap: 0.35rem; align-items: stretch; width: 100%; max-width: 260px; margin: 0 auto; }
-  .hero-actions .btn-primary, .hero-actions .btn-ghost { width: 100% !important; height: 34px; font-size: 0.75rem; justify-content: center !important; text-align: center; }
+  .hero-actions { flex-direction: column !important; gap: 0.8rem; align-items: stretch; width: 100%; max-width: 320px; margin: 0 auto; }
+  .hero-actions .btn-primary, .hero-actions .btn-ghost { width: 100% !important; justify-content: center !important; text-align: center; }
   .db-hero { flex-direction:column; align-items:flex-start; gap:1rem; padding:1.25rem 1rem; }
   .db-hero-right { width:100%; display:flex; flex-direction:column; gap:.5rem; }
   .db-hero-right .btn-primary { width:100%; justify-content:center; }
