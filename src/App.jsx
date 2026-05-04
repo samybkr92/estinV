@@ -35,9 +35,10 @@ function AdminRoute({ children }) {
 }
 
 export default function App() {
+  const { user } = useAuth();
   return (
     <Routes>
-      <Route path="/"      element={<LandingPage />} />
+      <Route path="/"      element={user ? <Navigate to="/dashboard" replace /> : <LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/select-role" element={<RoleRoute><RoleSelectPage /></RoleRoute>} />
       <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>
