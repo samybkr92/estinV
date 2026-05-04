@@ -53,7 +53,7 @@ function LandingControls() {
           <ChevronDown size={10} />
         </button>
         {langOpen && (
-          <div className="topbar-dropdown" style={{ zIndex: 200, top: "calc(100% + 8px)", right: 0, left: "auto" }}>
+          <div className="topbar-dropdown topbar-dropdown--mobile-centered" style={{ zIndex: 200, top: "calc(100% + 8px)" }}>
             {LANGS.map(({ code, label }) => (
               <button key={code}
                 className={`topbar-dropdown-item${lang === code ? " topbar-dropdown-item--active" : ""}`}
