@@ -79,7 +79,7 @@ export default function SearchModal({ onClose }) {
     <div className="search-modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
       <div className="search-modal">
         <div className="search-modal-input-row">
-          <Search size={18} color="var(--color-text-muted)" />
+          <Search size={18} color="var(--text-muted)" />
           <input
             ref={inputRef}
             className="search-modal-input"
