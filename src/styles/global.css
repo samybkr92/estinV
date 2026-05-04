@@ -282,7 +282,7 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
 .hero-title { margin: 0 0 .85rem; font-size: 3.2rem; letter-spacing: -.06em; font-weight: 800; line-height: 1.1; color: #fff; }
 .hero-title span { color: var(--primary); }
 .hero-subtitle { font-size: 1.1rem; line-height: 1.65; color: rgba(255,255,255,.8); margin-bottom: 2rem; }
-.hero-actions { display: flex; gap: .85rem; flex-wrap: wrap; }
+.hero-actions { display: flex; gap: .85rem; flex-wrap: wrap; justify-content: center; align-items: center; }
 
 /* ── Ecosystem ───────────────────────────────────────────── */
 .ecosystem-section { padding-block: 3.5rem; }
@@ -920,11 +920,12 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
 @media (max-width:600px) {
   .page-container { padding-inline:1rem; overflow-x: hidden; }
   .navbar .page-container, .navbar-inner { overflow: visible; }
-  .hero-card { height: 180px; max-width: 100%; }
+  .hero-card { height: 240px; max-width: 100%; }
   .hero-title { font-size: 1.4rem; margin-bottom: 0.3rem; }
   .hero-content { padding: 0.8rem 1rem; }
   .hero-subtitle { display: none; }
-  .hero-actions { flex-direction:row; gap:0.4rem; }
+  .hero-actions { flex-direction: column !important; gap: 0.8rem; align-items: stretch; width: 100%; max-width: 320px; margin: 0 auto; }
+  .hero-actions .btn-primary, .hero-actions .btn-ghost { width: 100% !important; justify-content: center !important; text-align: center; }
   .db-hero { flex-direction:column; align-items:flex-start; gap:1rem; padding:1.25rem 1rem; }
   .db-hero-right { width:100%; display:flex; flex-direction:column; gap:.5rem; }
   .db-hero-right .btn-primary { width:100%; justify-content:center; }

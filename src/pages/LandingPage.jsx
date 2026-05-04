@@ -168,7 +168,7 @@ export default function LandingPage() {
                 {t("landing.heroTitle")}<span>{t("landing.heroTitleSpan")}</span>
               </h1>
               <p className="hero-subtitle" style={{ maxWidth: "100%" }}>{t("landing.heroSub")}</p>
-              <div className="hero-actions" style={{ justifyContent: "center" }}>
+              <div className="hero-actions">
                 <Link to="/login" className="btn-primary">{t("landing.getStarted")}</Link>
                 <Link to="/about" className="btn-ghost"
                   style={{ color:"#fff", borderColor:"rgba(255,255,255,.2)", background:"transparent" }}>
