@@ -5,7 +5,11 @@ const multer   = require('multer');
 const path     = require('path');
 const fs       = require('fs');
 const { OAuth2Client } = require('google-auth-library');
-require('dotenv').config({ path: './backend.env' });
+if (fs.existsSync('./backend.env')) {
+  require('dotenv').config({ path: './backend.env' });
+} else {
+  require('dotenv').config();
+}
 const cloudinary = require('cloudinary').v2;
 const { CloudinaryStorage } = require('multer-storage-cloudinary');
 
