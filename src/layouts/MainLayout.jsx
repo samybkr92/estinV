@@ -181,7 +181,7 @@ export default function MainLayout() {
                 <ChevronDown size={10}/>
               </button>
               {langOpen && (
-                <div className="topbar-dropdown">
+                <div className="topbar-dropdown topbar-dropdown--mobile-centered">
                   {LANGS.map(({code,label})=>(
                     <button key={code}
                       className={`topbar-dropdown-item${lang===code?" topbar-dropdown-item--active":""}`}
@@ -200,7 +200,7 @@ export default function MainLayout() {
                 {unread > 0 && <span className="topbar-badge">{unread}</span>}
               </button>
               {notifOpen && (
-                <div className="topbar-notifications">
+                <div className="topbar-notifications topbar-notifications--mobile-centered">
                   <div className="topbar-notifications-header">
                     <span>
                       {lang==="ar" ? "الإشعارات" : lang==="fr" ? "Notifications" : "Notifications"}

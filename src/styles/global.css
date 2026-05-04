@@ -460,14 +460,16 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
 .topbar-avatar-img { width:100%;height:100%;object-fit:cover; }
 .topbar-dropdown { position:absolute;top:calc(100% + 8px);right:0;min-width:150px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);box-shadow:var(--shadow-lg);padding:.4rem;z-index:300; }
 [dir="rtl"] .topbar-dropdown { right:auto;left:0; }
+.topbar-notifications { position:absolute;top:calc(100% + 8px);right:0;width:290px;border-radius:var(--r-xl);background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-lg);padding:.75rem;z-index:300; }
+[dir="rtl"] .topbar-notifications { right:auto;left:0; }
 @media (max-width: 600px) {
-  .topbar-dropdown--mobile-centered { position: fixed; top: 70px; left: 50%; right: auto !important; transform: translateX(-50%) !important; width: 280px; max-width: 90vw; z-index: 1000; }
-  [dir="rtl"] .topbar-dropdown--mobile-centered { left: 50% !important; right: auto !important; }
+  .topbar-dropdown--mobile-centered, .topbar-notifications--mobile-centered { position: fixed; top: 70px; left: 50%; right: auto !important; transform: translateX(-50%) !important; width: 280px; max-width: 95vw; z-index: 1000; }
+  [dir="rtl"] .topbar-dropdown--mobile-centered, [dir="rtl"] .topbar-notifications--mobile-centered { left: 50% !important; right: auto !important; }
 }
 .topbar-dropdown-item { display:block;width:100%;text-align:left;padding:.42rem .75rem;border:none;background:none;font-size:.84rem;color:var(--text);cursor:pointer;border-radius:var(--r-md);transition:background .12s; }
 .topbar-dropdown-item:hover { background:var(--surface-soft); }
 .topbar-dropdown-item--active { background:var(--primary-soft);color:var(--primary);font-weight:600; }
-.topbar-notifications { position:absolute;top:calc(100% + 8px);right:0;width:290px;border-radius:var(--r-xl);background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-lg);padding:.75rem;z-index:50; }
+
 .topbar-notifications-header { display:flex;align-items:baseline;justify-content:space-between;margin-bottom:.5rem;font-size:.8rem;color:var(--text-muted); }
 .topbar-notifications-count { font-weight:600;color:var(--primary); }
 .topbar-notifications-list { list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.35rem; }
