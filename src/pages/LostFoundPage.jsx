@@ -10,10 +10,28 @@ import { useUi } from "../context/UiContext.jsx";
 const API = import.meta.env.VITE_API_URL || "";
 const getPhotoUrl = (path) => {
   if (!path) return null;
-  if (path.startsWith("http") || path.startsWith("//") || path.startsWith("data:")) return path;
-  const url = `${API}${path.startsWith("/") ? "" : "/"}${path}`;
-  console.log("Constructed Image URL:", url);
+  // If it's a Cloudinary URL, return as is
+  if (path.includes("res.cloudinary.com")) return path;
+  
+  // Clean up any old hardcoded localhost/127.0.0.1 links from the DB
+  let cleanPath = path.replace(/^https?:\/\/(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+):5000\/?/, "/");
+  if (cleanPath.startsWith("http") && !cleanPath.includes("res.cloudinary.com")) {
+      // If it's still a full URL but NOT Cloudinary, it's likely a broken local link
+      cleanPath = "/" + cleanPath.split("/").slice(3).join("/");
+  }
+  if (!cleanPath.startsWith("/")) cleanPath = "/" + cleanPath;
+
+  const url = `${API}${cleanPath}`;
   return url;
+};
+
+// Global debug helper for the user
+window.DEBUG_ESTINVENTS = () => {
+    console.log("--- APP DIAGNOSTICS ---");
+    console.log("API Base:", API);
+    console.log("Current Origin:", window.location.origin);
+    console.log("User in Storage:", !!localStorage.getItem("estinvents_user"));
+    console.log("-----------------------");
 };
 const CATEGORIES = ["all","electronics","clothing","documents","keys","bag","other"];
 
