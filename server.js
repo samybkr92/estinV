@@ -475,7 +475,10 @@ app.get('/api/lost-found', async (req, res) => {
 app.post('/api/lost-found', upload.single('photo'), async (req, res) => {
   try {
     const data = { ...req.body };
-    if (req.file) data.photoUrl = req.file.path;
+    if (req.file) {
+      data.photoUrl = req.file.path;
+      console.log("📁 File Uploaded to:", req.file.path);
+    }
     const item = await LostFound.create(data);
     res.status(201).json(item);
   } catch (err) { res.status(400).json({ error: err.message }); }
