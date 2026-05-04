@@ -10,19 +10,19 @@ import { useUi } from "../context/UiContext.jsx";
 const API = import.meta.env.VITE_API_URL || "";
 const getPhotoUrl = (path) => {
   if (!path) return null;
-  // If it's a Cloudinary URL, return as is
-  if (path.includes("res.cloudinary.com")) return path;
+  // If it's a Cloudinary URL, force it to be a JPG for maximum compatibility
+  if (path.includes("res.cloudinary.com")) {
+    return path.replace(/\.(heic|heif|webp)$/i, ".jpg");
+  }
   
-  // Clean up any old hardcoded localhost/127.0.0.1 links from the DB
+  // Clean up any old hardcoded links
   let cleanPath = path.replace(/^https?:\/\/(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+):5000\/?/, "/");
   if (cleanPath.startsWith("http") && !cleanPath.includes("res.cloudinary.com")) {
-      // If it's still a full URL but NOT Cloudinary, it's likely a broken local link
       cleanPath = "/" + cleanPath.split("/").slice(3).join("/");
   }
   if (!cleanPath.startsWith("/")) cleanPath = "/" + cleanPath;
 
-  const url = `${API}${cleanPath}`;
-  return url;
+  return `${API}${cleanPath}`;
 };
 
 // Global debug helper for the user
@@ -105,15 +105,27 @@ export default function LostFoundPage() {
       } else {
         const fd = new FormData();
         Object.entries(form).forEach(([k,v])=>fd.append(k,v));
-        if (file) fd.append("photo",file);
-        const res  = await fetch(`${API}/api/lost-found`,{method:"POST",body:fd});
+        
+        let fileToUpload = file;
+        if (file && (file.name.toLowerCase().endsWith(".heic") || file.name.toLowerCase().endsWith(".heif"))) {
+          try {
+            console.log("Converting HEIC to JPEG...");
+            const blob = await window.heic2any({ blob: file, toType: "image/jpeg", quality: 0.8 });
+            fileToUpload = new File([Array.isArray(blob) ? blob[0] : blob], file.name.replace(/\.(heic|heif)$/i, ".jpg"), { type: "image/jpeg" });
+          } catch (err) {
+            console.error("HEIC conversion failed:", err);
+          }
+        }
+        
+        if (fileToUpload) fd.append("photo", fileToUpload);
+        const res  = await fetch(`${API}/api/lost-found`, { method: "POST", body: fd });
         const data = await res.json();
         if (res.ok) { 
           setItems(p=>[data,...p]); 
           toast(t("lostFound.report"),"success"); 
-          setShowModal(false); 
+          setShowModal(false); setFile(null); setPreview(null);
         } else {
-          alert("Upload Failed: " + (data.error || "Unknown error") + "\nPath: " + (data.photoUrl || "None"));
+          alert("Upload Failed: " + (data.error || "Unknown error"));
           toast(data.error||t("common.error"),"error");
         }
       }
