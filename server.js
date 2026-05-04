@@ -259,6 +259,7 @@ app.post('/api/auth/google', async (req, res) => {
 
     const payload   = ticket.getPayload();
     const email     = payload.email.toLowerCase();
+    console.log(`📧 [AUTH_INFO] Payload Email: ${email}, Name: ${payload.name}`);
 
     if (!email.endsWith('@estin.dz')) {
       console.warn(`🚫 [AUTH_BLOCKED] Non-ESTIN email attempt: ${email}`);
@@ -275,10 +276,11 @@ app.post('/api/auth/google', async (req, res) => {
       const parsed = parseStudentEmail(email);
       const clubName = emailClass === 'club_member' ? email.split('@')[0].toUpperCase() : null;
       user = await User.create({
-        email, name: payload.name, picture: payload.picture,
+        email, name: payload.name || email.split('@')[0], picture: payload.picture,
         role: autoRole, clubName,
         year: parsed.year, section: parsed.section,
       });
+      console.log(`✨ [AUTH_NEW_USER] Successfully created user: ${email}`);
       logUserAction('CREATED', user);
     } else {
       user.name     = payload.name;
@@ -304,8 +306,8 @@ app.post('/api/auth/google', async (req, res) => {
       },
     });
   } catch (err) {
-    console.error('Auth error:', err);
-    res.status(500).json({ error: 'Erreur serveur lors de l\'authentification. Veuillez réessayer.' });
+    console.error('❌ [AUTH_CRITICAL_ERROR]:', err);
+    res.status(500).json({ error: 'Erreur serveur lors de l\'authentification. Veuillez réessayer.', details: err.message });
   }
 });
 
