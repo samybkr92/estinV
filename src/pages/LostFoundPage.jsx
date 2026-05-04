@@ -108,8 +108,14 @@ export default function LostFoundPage() {
         if (file) fd.append("photo",file);
         const res  = await fetch(`${API}/api/lost-found`,{method:"POST",body:fd});
         const data = await res.json();
-        if (res.ok) { setItems(p=>[data,...p]); toast(t("lostFound.report"),"success"); setShowModal(false); }
-        else toast(data.error||t("common.error"),"error");
+        if (res.ok) { 
+          setItems(p=>[data,...p]); 
+          toast(t("lostFound.report"),"success"); 
+          setShowModal(false); 
+        } else {
+          alert("Upload Failed: " + (data.error || "Unknown error") + "\nPath: " + (data.photoUrl || "None"));
+          toast(data.error||t("common.error"),"error");
+        }
       }
     } catch { toast(t("login.serverOffline"),"error"); }
     finally { setSubmitting(false); }
