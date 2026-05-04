@@ -111,7 +111,7 @@ button { font-family: inherit; }
 
 /* ── RTL SUPPORT ─────────────────────────────────────────── */
 [dir="rtl"] .sidebar { border-right: none; border-left: 1px solid var(--sidebar-border); }
-[dir="rtl"] .sidebar-back-link { display: inline-block; transform: scaleX(-1); }
+[dir="rtl"] .sidebar-back-link { display: inline-flex; }
 [dir="rtl"] .topbar-left { flex-direction: row-reverse; }
 [dir="rtl"] .topbar-right { flex-direction: row-reverse; }
 [dir="rtl"] .brand { flex-direction: row-reverse; }
@@ -269,7 +269,7 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
 
 /* ── Hero ────────────────────────────────────────────────── */
 .hero-wrapper { padding-top: 1rem; }
-.hero-card { position: relative; border-radius: var(--r-2xl); overflow: hidden; min-height: 200px; max-height: 200px; max-width: 860px; margin: 0 auto; box-shadow: var(--shadow-xl); }
+.hero-card { position: relative; border-radius: var(--r-2xl); overflow: hidden; height: 160px; max-width: 700px; margin: 0 auto; box-shadow: var(--shadow-xl); }
 .hero-background {
   position: absolute; inset: 0;
   background-image:
@@ -277,12 +277,12 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
     url("https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=1600&q=90");
   background-size: cover; background-position: center 30%;
 }
-.hero-content { position: relative; padding: 1.5rem 2rem; max-width: 560px; color: #fff; }
-.hero-kicker { text-transform: uppercase; letter-spacing: .18em; font-weight: 600; font-size: .68rem; color: rgba(255,255,255,.65); margin-bottom: .5rem; }
-.hero-title { margin: 0 0 .4rem; font-size: 2rem; letter-spacing: -.06em; font-weight: 800; line-height: 1.1; color: #fff; }
+.hero-content { position: relative; padding: 1.2rem 1.8rem; max-width: 480px; color: #fff; display: flex; flex-direction: column; justify-content: center; height: 100%; }
+.hero-kicker { text-transform: uppercase; letter-spacing: .16em; font-weight: 600; font-size: .62rem; color: rgba(255,255,255,.65); margin-bottom: .3rem; }
+.hero-title { margin: 0 0 .25rem; font-size: 1.5rem; letter-spacing: -.04em; font-weight: 800; line-height: 1.1; color: #fff; }
 .hero-title span { color: var(--primary); }
-.hero-subtitle { font-size: .88rem; line-height: 1.5; color: rgba(255,255,255,.8); margin-bottom: 1rem; }
-.hero-actions { display: flex; gap: .6rem; flex-wrap: wrap; }
+.hero-subtitle { font-size: .82rem; line-height: 1.45; color: rgba(255,255,255,.75); margin-bottom: .7rem; }
+.hero-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
 
 /* ── Ecosystem ───────────────────────────────────────────── */
 .ecosystem-section { padding-block: 3.5rem; }
@@ -919,10 +919,9 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
 
 @media (max-width:600px) {
   .page-container { padding-inline:1rem; overflow-x: hidden; }
-  .hero-wrapper { padding-top: 1rem; }
-  .hero-card { min-height: 130px; max-height: 130px; max-width: 100%; }
-  .hero-title { font-size:1.4rem; word-break: break-word; margin-bottom: 0.3rem; }
-  .hero-content { padding: 1rem; }
+  .hero-card { height: 130px; max-width: 100%; }
+  .hero-title { font-size:1.2rem; margin-bottom: 0.2rem; }
+  .hero-content { padding: .8rem 1rem; }
   .hero-subtitle { display: none; }
   .hero-actions { flex-direction:row; gap:0.4rem; }
   .db-hero { flex-direction:column; align-items:flex-start; gap:1rem; padding:1.25rem 1rem; }
