@@ -269,7 +269,7 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
 
 /* ── Hero ────────────────────────────────────────────────── */
 .hero-wrapper { padding-top: 1rem; }
-.hero-card { position: relative; border-radius: var(--r-2xl); overflow: hidden; height: 160px; max-width: 700px; margin: 0 auto; box-shadow: var(--shadow-xl); }
+.hero-card { position: relative; border-radius: var(--r-2xl); overflow: hidden; min-height: 360px; box-shadow: var(--shadow-xl); }
 .hero-background {
   position: absolute; inset: 0;
   background-image:
@@ -277,12 +277,12 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
     url("https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=1600&q=90");
   background-size: cover; background-position: center 30%;
 }
-.hero-content { position: relative; padding: 1.2rem 1.8rem; max-width: 480px; color: #fff; display: flex; flex-direction: column; justify-content: center; height: 100%; }
-.hero-kicker { text-transform: uppercase; letter-spacing: .16em; font-weight: 600; font-size: .62rem; color: rgba(255,255,255,.65); margin-bottom: .3rem; }
-.hero-title { margin: 0 0 .25rem; font-size: 1.5rem; letter-spacing: -.04em; font-weight: 800; line-height: 1.1; color: #fff; }
+.hero-content { position: relative; padding: 3.5rem; max-width: 560px; color: #fff; }
+.hero-kicker { text-transform: uppercase; letter-spacing: .18em; font-weight: 600; font-size: .72rem; color: rgba(255,255,255,.65); margin-bottom: .85rem; }
+.hero-title { margin: 0 0 .85rem; font-size: 2.8rem; letter-spacing: -.06em; font-weight: 800; line-height: 1.1; color: #fff; }
 .hero-title span { color: var(--primary); }
-.hero-subtitle { font-size: .82rem; line-height: 1.45; color: rgba(255,255,255,.75); margin-bottom: .7rem; }
-.hero-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.hero-subtitle { font-size: .98rem; line-height: 1.65; color: rgba(255,255,255,.8); margin-bottom: 2rem; }
+.hero-actions { display: flex; gap: .85rem; flex-wrap: wrap; }
 
 /* ── Ecosystem ───────────────────────────────────────────── */
 .ecosystem-section { padding-block: 3.5rem; }
