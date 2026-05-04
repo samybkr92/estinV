@@ -268,7 +268,7 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
 .nav-link:hover::after { width: 100%; }
 
 /* ── Hero ────────────────────────────────────────────────── */
-.hero-wrapper { padding-top: 1rem; }
+.hero-wrapper { padding: 1rem 1.5rem 0; }
 .hero-card { position: relative; border-radius: var(--r-2xl); overflow: hidden; min-height: 360px; box-shadow: var(--shadow-xl); }
 .hero-background {
   position: absolute; inset: 0;
