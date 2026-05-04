@@ -71,8 +71,12 @@ const upload = multer({
 });
 
 mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/estinvents')
-  .then(() => console.log('✅  MongoDB connected'))
-  .catch(err => console.error('❌  MongoDB error:', err));
+  .then(() => {
+    const conn = mongoose.connection;
+    console.log(`✅ MongoDB connected to: ${conn.host}:${conn.port}/${conn.name}`);
+    console.log(`📊 Current user count: ${conn.collection('users').countDocuments()}`);
+  })
+  .catch(err => console.error('❌ MongoDB error:', err));
 
 
 // ── Health check ─────────────────────────────────────────────────────────────
@@ -284,6 +288,9 @@ app.post('/api/auth/google', async (req, res) => {
       await user.save();
       logUserAction('LOGIN', user);
     }
+
+    const totalUsers = await User.countDocuments();
+    console.log(`📈 Total users in database "${mongoose.connection.name}": ${totalUsers}`);
 
     res.json({
       success: true,
