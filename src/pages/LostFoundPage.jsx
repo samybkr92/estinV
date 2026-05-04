@@ -178,7 +178,11 @@ export default function LostFoundPage() {
                   src={getPhotoUrl(item.photoUrl)} 
                   alt={item.title} 
                   className="lf-card-photo" 
-                  onError={(e) => e.target.src = "https://images.unsplash.com/photo-1595079676339-1534802ad6cf?w=400&q=80"}
+                  onClick={() => alert(`URL: ${getPhotoUrl(item.photoUrl)}`)}
+                  onError={(e) => {
+                    console.error("Image load failed:", getPhotoUrl(item.photoUrl));
+                    e.target.src = "https://images.unsplash.com/photo-1595079676339-1534802ad6cf?w=400&q=80";
+                  }}
                 />}
             <div className="lf-card-body">
               <div className="lf-card-top">
