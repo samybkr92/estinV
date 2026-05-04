@@ -15,6 +15,12 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
+if (!process.env.CLOUDINARY_CLOUD_NAME) {
+  console.error("❌ CLOUDINARY_CLOUD_NAME is missing! Images will be deleted on restart.");
+} else {
+  console.log("✅ Cloudinary configured for:", process.env.CLOUDINARY_CLOUD_NAME);
+}
+
 const app    = express();
 // Use GOOGLE_CLIENT_ID first (backend var), fallback to VITE_GOOGLE_CLIENT_ID
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID;
