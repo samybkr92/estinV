@@ -929,7 +929,7 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
 @media (max-width:600px) {
   .page-container { padding-inline:1rem; overflow: visible !important; }
   .navbar .page-container, .navbar-inner { overflow: visible !important; }
-  .hero-card { height: 230px; max-width: 100%; border-radius: 2.5rem; }
+  .hero-card { height: 230px; max-width: 100%; border-radius: 2.5rem; overflow: hidden !important; }
   .hero-title { font-size: 1.45rem; margin-bottom: 0.2rem; }
   .hero-content { padding: 0.6rem 0.8rem; }
   .hero-subtitle { display: none; }
