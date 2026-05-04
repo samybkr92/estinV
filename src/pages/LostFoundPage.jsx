@@ -191,41 +191,20 @@ export default function LostFoundPage() {
         {!loading && filtered.map(item=>(
           <article key={item._id} className={`card lf-card lf-card--${item.type}`}>
             {item.photoUrl && (
-              <div style={{ position: "relative" }}>
-                <img 
-                  src={getPhotoUrl(item.photoUrl)} 
-                  alt={item.title} 
-                  className="lf-card-photo" 
-                  crossOrigin="anonymous"
-                  onError={(e) => {
-                    console.error("Image failed:", e.target.src);
-                    e.target.src = "https://images.unsplash.com/photo-1595079676339-1534802ad6cf?w=400&q=80";
-                  }}
-                />
-                <div style={{ 
-                  fontSize: "10px", 
-                  color: "#ef4444", 
-                  fontWeight: "800",
-                  padding: "4px", 
-                  background: "rgba(255,255,255,0.9)",
-                  border: "1px solid #ef4444",
-                  wordBreak: "break-all",
-                  zIndex: 100,
-                  position: "relative"
-                }}>
-                  DEBUG URL: {getPhotoUrl(item.photoUrl)}
-                </div>
-              </div>
+              <img 
+                src={getPhotoUrl(item.photoUrl)} 
+                alt={item.title} 
+                className="lf-card-photo" 
+                crossOrigin="anonymous"
+                onError={(e) => {
+                  e.target.src = "https://images.unsplash.com/photo-1595079676339-1534802ad6cf?w=400&q=80";
+                }}
+              />
             )}
             <div className="lf-card-body">
               <div className="lf-card-top">
                 <span className={`lf-type-badge lf-type-badge--${item.type}`}>{item.type==="lost"?t("lostFound.lost"):t("lostFound.found")}</span>
                 <span className="lf-cat-badge">{t(`lostFound.categories.${item.category}`) || item.category}</span>
-              </div>
-              <div style={{ color:"red", fontWeight:"bold", fontSize:"12px", border:"2px solid red", padding:"5px", margin:"5px 0" }}>
-                DEBUG URL: {getPhotoUrl(item.photoUrl)}
-                <br/>
-                VERSION: {new Date().toLocaleTimeString()}
               </div>
               <h3 className="lf-card-title">{item.title}</h3>
               <p className="lf-card-desc">{item.description}</p>
