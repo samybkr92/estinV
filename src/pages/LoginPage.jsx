@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useUi } from "../context/UiContext.jsx";
-import { ShieldCheck, GraduationCap, ArrowLeft, Wifi, WifiOff } from "lucide-react";
+import { ShieldCheck, GraduationCap, ArrowLeft, ArrowRight, Wifi, WifiOff } from "lucide-react";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -37,29 +37,31 @@ export default function LoginPage() {
       let data;
       try {
         data = await res.json();
-      } catch {
-        // If parsing fails, the server returned non-JSON (should not happen with fixed server)
-        setError(t("login.serverError") || "Server returned an invalid response. Make sure GOOGLE_CLIENT_ID is set in your .env file.");
-        setLoading(false);
-        return;
+      } catch (e) {
+        throw new Error(lang === "fr" 
+          ? "Impossible de lire la réponse du serveur."
+          : "Invalid response from server.");
       }
 
-      if (res.ok && data.success) {
-        setUser(data.user);
-        if (data.needsRoleSelection) navigate("/select-role");
-        else navigate("/dashboard", { state:{ fromLogin:true } });
+      if (!res.ok) throw new Error(data.message || "Authentication failed");
+      
+      setUser(data.user);
+      localStorage.setItem("estinvents_token", data.token);
+
+      // Force navigation to dashboard or role select based on user status
+      if (!data.user.role || data.user.role === "pending") {
+        navigate("/role-select");
       } else {
-        setError(data.error || "Access denied.");
-        setOnline(true);
+        navigate("/dashboard");
       }
-    } catch (e) {
-      console.error("Login error:", e);
+    } catch (err) {
+      console.error("Google Auth Error:", err);
       setError(
-        lang === "ar"
-          ? "تعذّر الوصول إلى الخادم. تأكد من تشغيل الخادم على المنفذ 5000."
-          : lang === "fr"
+        err.message === "Failed to fetch" 
+          ? (lang === "fr" 
           ? "Impossible de joindre le serveur. Assurez-vous que le backend est démarré sur le port 5000."
-          : "Cannot reach server. Make sure the backend is running on port 5000."
+          : "Cannot reach server. Make sure the backend is running on port 5000.")
+          : err.message
       );
       setOnline(false);
     } finally { setLoading(false); }
@@ -113,13 +115,14 @@ export default function LoginPage() {
     { code:"ar", label:"عر" },
   ];
 
-  const backText = lang === "ar" ? "العودة للموقع ←" : lang === "en" ? "← Back to site" : "← Retour au site";
+  const backText = lang === "ar" ? "العودة للموقع" : lang === "en" ? "Back to site" : "Retour au site";
 
   return (
     <div className="app-shell login-shell" dir={isRTL ? "rtl" : "ltr"}>
       <main className="login-container">
         <div className="login-glass-card" style={{ position:"relative" }}>
-          <Link to="/" className="btn-ghost" style={{ position:"absolute", top:"1rem", [isRTL ? "right" : "left"]:"1rem", color:"var(--text-muted)", fontSize:".85rem" }}>
+          <Link to="/" className="btn-ghost" style={{ position:"absolute", top:"1rem", [isRTL ? "right" : "left"]:"1rem", color:"var(--text-muted)", fontSize:".85rem", display: "flex", alignItems: "center", gap: ".4rem" }}>
+            {isRTL ? <ArrowRight size={14} /> : <ArrowLeft size={14} />}
             {backText}
           </Link>
 

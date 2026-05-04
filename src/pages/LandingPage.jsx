@@ -205,24 +205,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* ── Statistics Banner ──────────────────────────── */}
-        <section className="stats-banner" style={{ background:"var(--surface-soft)", padding:"4rem 0", borderTop:"1px solid var(--border)", borderBottom:"1px solid var(--border)", margin:"3rem 0" }}>
-          <div className="page-container" style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(200px, 1fr))", gap:"2rem", textAlign:"center" }}>
-            <div>
-              <div style={{ fontSize:"2.5rem", fontWeight:"800", color:"var(--primary)", letterSpacing:"-.04em" }}>+3000</div>
-              <div style={{ fontSize:".95rem", color:"var(--text-muted)", fontWeight:"500", textTransform:"uppercase", letterSpacing:".05em", marginTop:".5rem" }}>{t("about.students") || "Students"}</div>
-            </div>
-            <div>
-              <div style={{ fontSize:"2.5rem", fontWeight:"800", color:"var(--primary)", letterSpacing:"-.04em" }}>+150</div>
-              <div style={{ fontSize:".95rem", color:"var(--text-muted)", fontWeight:"500", textTransform:"uppercase", letterSpacing:".05em", marginTop:".5rem" }}>{t("nav.professors") || "Professors"}</div>
-            </div>
-            <div>
-              <div style={{ fontSize:"2.5rem", fontWeight:"800", color:"var(--primary)", letterSpacing:"-.04em" }}>24/7</div>
-              <div style={{ fontSize:".95rem", color:"var(--text-muted)", fontWeight:"500", textTransform:"uppercase", letterSpacing:".05em", marginTop:".5rem" }}>{t("about.campus") || "Campus Access"}</div>
-            </div>
-          </div>
-        </section>
-
         {/* ── Contact ────────────────────────────────────── */}
         <section className="contact-section">
           <div className="page-container contact-inner">
