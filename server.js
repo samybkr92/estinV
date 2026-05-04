@@ -371,6 +371,13 @@ app.post('/api/admin/promote', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+app.get('/api/admin/users', async (req, res) => {
+  try {
+    const users = await User.find({}).sort({ createdAt: -1 });
+    res.json(users);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
 // ════════════════════════════════════════════════════════════════════════════
 // EVENTS
 // ════════════════════════════════════════════════════════════════════════════

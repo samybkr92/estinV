@@ -23,6 +23,7 @@ export default function AdminPage() {
   const [events,  setEvents]  = useState([]);
   const [lf,      setLf]      = useState([]);
   const [news,    setNews]    = useState([]);
+  const [users,   setUsers]   = useState([]);
   const [tab,     setTab]     = useState("overview");
   const [loading, setLoading] = useState(true);
 
@@ -40,11 +41,13 @@ export default function AdminPage() {
       fetch(`${API}/api/events`).then(r => r.json()).catch(() => []),
       fetch(`${API}/api/lost-found`).then(r => r.json()).catch(() => []),
       fetch(`${API}/api/news`).then(r => r.json()).catch(() => []),
-    ]).then(([evCount, attCount, lfCount, newsCount, evData, lfData, newsData]) => {
-      setStats({ events: evCount, attendance: attCount, lostfound: lfCount, news: newsCount });
+      fetch(`${API}/api/admin/users`).then(r => r.json()).catch(() => []),
+    ]).then(([evCount, attCount, lfCount, newsCount, evData, lfData, newsData, userData]) => {
+      setStats({ events: evCount, attendance: attCount, lostfound: lfCount, news: newsCount, users: userData.length });
       setEvents(Array.isArray(evData) ? evData : []);
       setLf(Array.isArray(lfData) ? lfData : []);
       setNews(Array.isArray(newsData) ? newsData : []);
+      setUsers(Array.isArray(userData) ? userData : []);
     }).finally(() => setLoading(false));
   }, [isAdmin]);
 
@@ -86,10 +89,10 @@ export default function AdminPage() {
   ];
 
   const TABS = [
-    { key:"overview",   label: t("admin.overview") },
     { key:"events",     label: t("admin.events") },
     { key:"lostfound",  label: t("admin.lostFound") },
     { key:"news",       label: t("admin.news") },
+    { key:"users",      label: t("admin.totalUsers") },
   ];
 
   return (
@@ -272,6 +275,41 @@ export default function AdminPage() {
                     </tr>
                   ))}
                   {news.length === 0 && <tr><td colSpan={6} style={{ textAlign:"center", color:"var(--text-muted)", padding:"1.5rem" }}>{t("admin.noArticles")}</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+        
+        {/* ── User Management ─────────────────────────── */}
+        {!loading && tab === "users" && (
+          <div className="card">
+            <h3 className="card-title" style={{ marginBottom: "1rem" }}>{t("admin.totalUsers")} ({users.length})</h3>
+            <div className="attendance-table-wrapper">
+              <table className="attendance-table">
+                <thead>
+                  <tr>
+                    <th>{t("profile.fullName")}</th>
+                    <th>{t("profile.email")}</th>
+                    <th>{t("profile.academicYear")}</th>
+                    <th>{t("profile.section")}</th>
+                    <th>{t("admin.status")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {users.map(u => (
+                    <tr key={u._id}>
+                      <td style={{ fontWeight: 500 }}>{u.name}</td>
+                      <td>{u.email}</td>
+                      <td>{u.year || "—"} {u.speciality || ""}</td>
+                      <td>{u.section || "—"}</td>
+                      <td>
+                        <span className={`badge ${u.role ? "badge--success" : ""}`}>
+                          {u.role || "pending"}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
