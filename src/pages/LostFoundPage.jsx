@@ -10,12 +10,8 @@ import { useUi } from "../context/UiContext.jsx";
 const API = import.meta.env.VITE_API_URL || "";
 const getPhotoUrl = (path) => {
   if (!path) return null;
-  // If it's already a full URL (Cloudinary, data URI, etc.), return it
-  if (/^https?:\/\//i.test(path) || path.startsWith("//") || path.startsWith("data:")) return path;
-  // Otherwise, use the API base (if any) and ensure exactly one slash between them
-  const base = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  return `${base}${normalizedPath}`;
+  if (path.startsWith("http") || path.startsWith("//") || path.startsWith("data:")) return path;
+  return `${API}${path.startsWith("/") ? "" : "/"}${path}`;
 };
 const CATEGORIES = ["all","electronics","clothing","documents","keys","bag","other"];
 
@@ -178,11 +174,7 @@ export default function LostFoundPage() {
                   src={getPhotoUrl(item.photoUrl)} 
                   alt={item.title} 
                   className="lf-card-photo" 
-                  onClick={() => alert(`URL: ${getPhotoUrl(item.photoUrl)}`)}
-                  onError={(e) => {
-                    console.error("Image load failed:", getPhotoUrl(item.photoUrl));
-                    e.target.src = "https://images.unsplash.com/photo-1595079676339-1534802ad6cf?w=400&q=80";
-                  }}
+                  onError={(e) => e.target.src = "https://images.unsplash.com/photo-1595079676339-1534802ad6cf?w=400&q=80"}
                 />}
             <div className="lf-card-body">
               <div className="lf-card-top">
