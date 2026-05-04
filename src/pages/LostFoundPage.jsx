@@ -11,7 +11,9 @@ const API = import.meta.env.VITE_API_URL || "";
 const getPhotoUrl = (path) => {
   if (!path) return null;
   if (path.startsWith("http") || path.startsWith("//") || path.startsWith("data:")) return path;
-  return `${API}${path.startsWith("/") ? "" : "/"}${path}`;
+  const url = `${API}${path.startsWith("/") ? "" : "/"}${path}`;
+  console.log("Constructed Image URL:", url);
+  return url;
 };
 const CATEGORIES = ["all","electronics","clothing","documents","keys","bag","other"];
 

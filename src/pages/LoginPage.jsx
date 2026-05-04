@@ -12,9 +12,15 @@ export default function LoginPage() {
   const [online,   setOnline]  = useState(true);
   const [checking, setChecking]= useState(true);
   const googleBtnRef = useRef(null);
-  const { setUser } = useAuth();
+  const { setUser, user } = useAuth();
   const { theme, lang, setLang, t, isRTL } = useUi();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (user) {
+      navigate("/dashboard", { replace: true });
+    }
+  }, [user, navigate]);
 
   // Check server
   useEffect(() => {
