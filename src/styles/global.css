@@ -440,8 +440,8 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
 .topbar { width: 100%; display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 1.1rem;border-radius:var(--r-xl);background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-sm);margin-bottom:1.3rem; }
 .topbar-left { display:flex;align-items:center;gap:.75rem; }
 .topbar-hamburger { display:none;background:none;border:none;cursor:pointer;color:var(--text);padding:.3rem;border-radius:var(--r-sm); }
-.topbar-title { margin:0 0 .1rem;font-size:0.9rem;font-weight:600;color:var(--text);letter-spacing:-.01em; }
-.topbar-subtitle { margin:0;font-size:0.75rem;color:var(--text-muted); }
+.topbar-title { margin:0 0 .15rem;font-size:1rem;font-weight:600;color:var(--text);letter-spacing:-.02em; }
+.topbar-subtitle { margin:0;font-size:.8rem;color:var(--text-muted); }
 .topbar-right { display:flex;align-items:center;gap:.5rem;position:relative;flex-shrink:0; overflow: visible; }
 .topbar-search-btn { min-width:180px;display:flex;align-items:center;gap:.6rem;border-radius:var(--r-pill);border:1px solid var(--border);padding:.42rem .9rem .42rem 1.9rem;font-size:.8rem;background:var(--bg-alt);color:var(--text-muted);cursor:pointer;text-align:left;position:relative;transition:border-color .15s; }
 [dir="rtl"] .topbar-search-btn { padding:.42rem 1.9rem .42rem .9rem; text-align:right; }
@@ -896,8 +896,7 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
   .navbar-inner { flex-wrap: wrap; justify-content: center; gap: 1rem; }
   .topbar { padding:.75rem; gap:.5rem; border-radius:var(--r-lg); }
   .topbar-hamburger { display:flex; }
-  .topbar-title { font-size:.82rem; }
-  .topbar-subtitle { font-size:.7rem; }
+  .topbar-title { font-size:.8rem; }
   .topbar-subtitle--hide-mobile { display:none; }
   
   .topbar-right { gap:.4rem; }
@@ -930,8 +929,8 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
 @media (max-width:600px) {
   .page-container { padding-inline:1rem; overflow: visible !important; }
   .navbar .page-container, .navbar-inner { overflow: visible !important; }
-  .hero-card { height: 210px; max-width: 100%; }
-  .hero-title { font-size: 1.3rem; margin-bottom: 0.2rem; }
+  .hero-card { height: 280px; max-width: 100%; }
+  .hero-title { font-size: 1.6rem; margin-bottom: 0.3rem; }
   .hero-content { padding: 0.8rem 1rem; }
   .hero-subtitle { display: none; }
   .hero-actions { flex-direction: column !important; gap: 0.8rem; align-items: stretch; width: 100%; max-width: 320px; margin: 0 auto; }
