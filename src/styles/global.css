@@ -253,7 +253,7 @@ select.field-input option { background: var(--surface); color: var(--text); }
 .navbar { position: sticky; top: 0; z-index: 100; background: rgba(247,248,252,.92); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border); overflow: visible; }
 html[data-theme="dark"]  .navbar { background: rgba(0,0,0,.92); border-color: var(--border); }
 html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: var(--border); }
-.navbar-inner { display: flex; align-items: center; justify-content: space-between; padding-block: 1rem; }
+.navbar-inner { display: flex; align-items: center; justify-content: space-between; padding-block: 1rem; overflow: visible; }
 .brand { display: inline-flex; align-items: center; gap: .6rem; text-decoration: none; color: inherit; }
 .brand-mark { width: 32px; height: 32px; border-radius: .9rem; background: var(--primary); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: .9rem; box-shadow: 0 6px 16px var(--primary-shadow); flex-shrink: 0; }
 .brand-text { font-weight: 700; letter-spacing: -.04em; font-size: 1.05rem; color: var(--text); }
@@ -919,6 +919,7 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
 
 @media (max-width:600px) {
   .page-container { padding-inline:1rem; overflow-x: hidden; }
+  .navbar .page-container, .navbar-inner { overflow: visible; }
   .hero-card { height: 130px; max-width: 100%; }
   .hero-title { font-size:1.2rem; margin-bottom: 0.2rem; }
   .hero-content { padding: .8rem 1rem; }

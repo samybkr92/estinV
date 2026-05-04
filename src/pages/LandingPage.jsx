@@ -162,13 +162,13 @@ export default function LandingPage() {
         <section className="hero-wrapper">
           <div className="hero-card page-container">
             <div className="hero-background" />
-            <div className="hero-content" dir={isRTL ? "rtl" : "ltr"} style={{ textAlign: isRTL ? "right" : "left" }}>
+            <div className="hero-content" dir={isRTL ? "rtl" : "ltr"} style={{ textAlign: "center", margin: "0 auto" }}>
               <p className="hero-kicker">{t("landing.heroKicker")}</p>
               <h1 className="hero-title">
                 {t("landing.heroTitle")}<span>{t("landing.heroTitleSpan")}</span>
               </h1>
-              <p className="hero-subtitle">{t("landing.heroSub")}</p>
-              <div className="hero-actions" style={{ justifyContent: isRTL ? "flex-end" : "flex-start" }}>
+              <p className="hero-subtitle" style={{ maxWidth: "100%" }}>{t("landing.heroSub")}</p>
+              <div className="hero-actions" style={{ justifyContent: "center" }}>
                 <Link to="/login" className="btn-primary">{t("landing.getStarted")}</Link>
                 <Link to="/about" className="btn-ghost"
                   style={{ color:"#fff", borderColor:"rgba(255,255,255,.2)", background:"transparent" }}>
