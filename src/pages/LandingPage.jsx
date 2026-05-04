@@ -53,7 +53,7 @@ function LandingControls() {
           <ChevronDown size={10} />
         </button>
         {langOpen && (
-          <div className="topbar-dropdown">
+          <div className="topbar-dropdown" style={{ zIndex: 200, top: "calc(100% + 8px)", right: 0, left: "auto" }}>
             {LANGS.map(({ code, label }) => (
               <button key={code}
                 className={`topbar-dropdown-item${lang === code ? " topbar-dropdown-item--active" : ""}`}
@@ -162,13 +162,13 @@ export default function LandingPage() {
         <section className="hero-wrapper">
           <div className="hero-card page-container">
             <div className="hero-background" />
-            <div className="hero-content">
+            <div className="hero-content" dir={isRTL ? "rtl" : "ltr"} style={{ textAlign: isRTL ? "right" : "left" }}>
               <p className="hero-kicker">{t("landing.heroKicker")}</p>
               <h1 className="hero-title">
                 {t("landing.heroTitle")}<span>{t("landing.heroTitleSpan")}</span>
               </h1>
               <p className="hero-subtitle">{t("landing.heroSub")}</p>
-              <div className="hero-actions">
+              <div className="hero-actions" style={{ justifyContent: isRTL ? "flex-end" : "flex-start" }}>
                 <Link to="/login" className="btn-primary">{t("landing.getStarted")}</Link>
                 <Link to="/about" className="btn-ghost"
                   style={{ color:"#fff", borderColor:"rgba(255,255,255,.2)", background:"transparent" }}>

@@ -250,7 +250,7 @@ select.field-input option { background: var(--surface); color: var(--text); }
 /* ══════════════════════════════════════════════════════════
    LANDING PAGE
    ══════════════════════════════════════════════════════════ */
-.navbar { position: sticky; top: 0; z-index: 20; background: rgba(247,248,252,.92); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border); }
+.navbar { position: sticky; top: 0; z-index: 100; background: rgba(247,248,252,.92); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border); overflow: visible; }
 html[data-theme="dark"]  .navbar { background: rgba(0,0,0,.92); border-color: var(--border); }
 html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: var(--border); }
 .navbar-inner { display: flex; align-items: center; justify-content: space-between; padding-block: 1rem; }
