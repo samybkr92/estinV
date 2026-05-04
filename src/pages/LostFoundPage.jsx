@@ -10,8 +10,12 @@ import { useUi } from "../context/UiContext.jsx";
 const API = import.meta.env.VITE_API_URL || "";
 const getPhotoUrl = (path) => {
   if (!path) return null;
-  if (path.startsWith("http") || path.startsWith("//") || path.startsWith("data:")) return path;
-  return `${API}${path.startsWith("/") ? "" : "/"}${path}`;
+  // If it's already a full URL (Cloudinary, data URI, etc.), return it
+  if (/^https?:\/\//i.test(path) || path.startsWith("//") || path.startsWith("data:")) return path;
+  // Otherwise, use the API base (if any) and ensure exactly one slash between them
+  const base = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  return `${base}${normalizedPath}`;
 };
 const CATEGORIES = ["all","electronics","clothing","documents","keys","bag","other"];
 
