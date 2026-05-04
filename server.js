@@ -101,6 +101,11 @@ function classifyEmail(email) {
   return 'student';
 }
 
+function logUserAction(action, user, extra = '') {
+  const ts = new Date().toISOString();
+  console.log(`[${ts}] 👤 ${action}: ${user.email} (${user.name}) | Role: ${user.role || 'pending'} ${extra}`);
+}
+
 function parseStudentEmail(email) {
   const local  = email.split('@')[0].toLowerCase();
   const parts  = local.replace(/_/g, '.').split('.');
@@ -233,6 +238,8 @@ app.post('/api/auth/google', async (req, res) => {
     const { token } = req.body;
     if (!token) return res.status(400).json({ error: 'Token manquant.' });
 
+    console.log(`🔑 [AUTH_START] Received login attempt...`);
+
     let ticket;
     try {
       ticket = await client.verifyIdToken({ idToken: token, audience: GOOGLE_CLIENT_ID });
@@ -249,8 +256,10 @@ app.post('/api/auth/google', async (req, res) => {
     const payload   = ticket.getPayload();
     const email     = payload.email.toLowerCase();
 
-    if (!email.endsWith('@estin.dz'))
+    if (!email.endsWith('@estin.dz')) {
+      console.warn(`🚫 [AUTH_BLOCKED] Non-ESTIN email attempt: ${email}`);
       return res.status(403).json({ error: 'Seuls les comptes @estin.dz sont autorisés.' });
+    }
 
     const emailClass = classifyEmail(email);
     const autoRole = ['admin','administration'].includes(emailClass) ? emailClass
@@ -266,12 +275,14 @@ app.post('/api/auth/google', async (req, res) => {
         role: autoRole, clubName,
         year: parsed.year, section: parsed.section,
       });
+      logUserAction('CREATED', user);
     } else {
       user.name     = payload.name;
       user.picture  = payload.picture;
       user.lastLogin = new Date();
       if (!user.role && autoRole) { user.role = autoRole; }
       await user.save();
+      logUserAction('LOGIN', user);
     }
 
     res.json({
