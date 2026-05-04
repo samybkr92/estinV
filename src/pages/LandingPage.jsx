@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useUi } from "../context/UiContext.jsx";
 import AccentPicker from "../components/AccentPicker.jsx";
 import {
