@@ -78,7 +78,7 @@ export default function LoginPage() {
         window.google.accounts.id.initialize({
           client_id: clientId,
           callback: handleGoogleCallback,
-          auto_select: false,
+          auto_select: true,
           cancel_on_tap_outside: true,
         });
         window.google.accounts.id.renderButton(googleBtnRef.current, {

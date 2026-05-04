@@ -70,6 +70,14 @@ function LandingControls() {
 
 export default function LandingPage() {
   const { t, lang, isRTL } = useUi();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const user = localStorage.getItem("estinvents_user");
+    if (user) {
+      navigate("/dashboard", { replace: true });
+    }
+  }, [navigate]);
 
   const ECO_CARDS = [
     {

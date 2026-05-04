@@ -10,7 +10,7 @@ import { useUi } from "../context/UiContext.jsx";
 const API = import.meta.env.VITE_API_URL || "";
 const getPhotoUrl = (path) => {
   if (!path) return null;
-  if (path.startsWith("http")) return path;
+  if (path.startsWith("http") || path.startsWith("//") || path.startsWith("data:")) return path;
   return `${API}${path.startsWith("/") ? "" : "/"}${path}`;
 };
 const CATEGORIES = ["all","electronics","clothing","documents","keys","bag","other"];
@@ -170,7 +170,12 @@ export default function LostFoundPage() {
         )}
         {!loading && filtered.map(item=>(
           <article key={item._id} className={`card lf-card lf-card--${item.type}`}>
-            {item.photoUrl && <img src={getPhotoUrl(item.photoUrl)} alt={item.title} className="lf-card-photo"/>}
+            {item.photoUrl && <img 
+                  src={getPhotoUrl(item.photoUrl)} 
+                  alt={item.title} 
+                  className="lf-card-photo" 
+                  onError={(e) => e.target.src = "https://images.unsplash.com/photo-1595079676339-1534802ad6cf?w=400&q=80"}
+                />}
             <div className="lf-card-body">
               <div className="lf-card-top">
                 <span className={`lf-type-badge lf-type-badge--${item.type}`}>{item.type==="lost"?t("lostFound.lost"):t("lostFound.found")}</span>
