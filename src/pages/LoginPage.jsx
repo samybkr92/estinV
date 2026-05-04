@@ -121,11 +121,7 @@ export default function LoginPage() {
     <div className="app-shell login-shell" dir={isRTL ? "rtl" : "ltr"}>
       <main className="login-container">
         <div className="login-glass-card" style={{ position:"relative" }}>
-          <Link to="/" className="btn-ghost" style={{ position:"absolute", top:"1rem", [isRTL ? "right" : "left"]:"1rem", color:"var(--text-muted)", fontSize:".85rem", display: "flex", alignItems: "center", gap: ".4rem" }}>
-            {isRTL ? <ArrowRight size={14} /> : <ArrowLeft size={14} />}
-            {backText}
-          </Link>
-
+          
           {/* Language selector on login page */}
           <div className="login-lang-row">
             {LANGS.map(l => (

@@ -272,10 +272,7 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
 .hero-card { position: relative; border-radius: var(--r-2xl); overflow: hidden; min-height: 240px; box-shadow: var(--shadow-xl); }
 .hero-background {
   position: absolute; inset: 0;
-  background-image:
-    linear-gradient(to right, rgba(5,10,20,.88) 40%, rgba(5,10,20,.45) 75%, rgba(5,10,20,.15) 100%),
-    url("https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=1600&q=90");
-  background-size: cover; background-position: center 30%;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
 }
 .hero-content { position: relative; padding: 2.5rem; max-width: 560px; color: #fff; }
 .hero-kicker { text-transform: uppercase; letter-spacing: .18em; font-weight: 600; font-size: .72rem; color: rgba(255,255,255,.65); margin-bottom: .85rem; }
@@ -535,18 +532,18 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
 /* ══════════════════════════════════════════════════════════
    DASHBOARD PAGE
    ══════════════════════════════════════════════════════════ */
-.db-page { display:flex;flex-direction:column;gap:1.2rem; }
-.db-hero { display:flex;align-items:center;justify-content:space-between;gap:.75rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:.75rem 1rem;box-shadow:var(--shadow-sm);flex-wrap:wrap; }
-.db-hero-left { display:flex;flex-direction:column;gap:.4rem; }
-.db-hero-role { display:inline-flex;align-items:center;padding:.22rem .7rem;border-radius:999px;font-size:.72rem;font-weight:600;width:fit-content; }
-.db-hero-title { margin:0;font-size:1.6rem;font-weight:800;letter-spacing:-.04em;color:var(--text); }
-.db-hero-date { margin:0;font-size:.88rem;color:var(--text-muted); }
+.db-page { display:flex;flex-direction:column;gap:1.5rem; }
+.db-hero { display:flex;align-items:center;justify-content:space-between;gap:.75rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-2xl);padding:2rem 2.5rem;box-shadow:var(--shadow-md);flex-wrap:wrap; }
+.db-hero-left { display:flex;flex-direction:column;gap:.5rem; }
+.db-hero-role { display:inline-flex;align-items:center;padding:.25rem .8rem;border-radius:999px;font-size:.75rem;font-weight:700;width:fit-content; }
+.db-hero-title { margin:0;font-size:2rem;font-weight:800;letter-spacing:-.04em;color:var(--text); }
+.db-hero-date { margin:0;font-size:.9rem;color:var(--text-muted);font-weight:500; }
 .db-hero-right { display:flex;gap:.6rem;flex-wrap:wrap; }
-.db-quicknav { display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem; }
-.db-quicknav-card { display:flex;align-items:center;gap:.85rem;padding:1rem 1.1rem;border-radius:var(--r-xl);background:var(--surface);border:1px solid var(--border);text-decoration:none;color:var(--text);transition:all .18s;position:relative;overflow:hidden; }
-.db-quicknav-card::before { content:"";position:absolute;top:0;left:0;width:3px;height:100%;background:var(--card-color,var(--primary)); }
-.db-quicknav-card:hover { transform:translateY(-2px);box-shadow:var(--shadow-md);border-color:var(--card-color,var(--primary)); }
-.db-quicknav-icon { width:38px;height:38px;border-radius:var(--r-lg);display:flex;align-items:center;justify-content:center;background:rgba(128,128,128,.08);color:var(--card-color,var(--primary));flex-shrink:0; }
+.db-quicknav { display:grid;grid-template-columns:repeat(4,1fr);gap:1rem; }
+.db-quicknav-card { display:flex;align-items:center;gap:1rem;padding:1.25rem 1.5rem;border-radius:var(--r-2xl);background:var(--surface);border:1px solid var(--border);text-decoration:none;color:var(--text);transition:all .2s cubic-bezier(.16,1,.3,1);position:relative;overflow:hidden; }
+.db-quicknav-card::before { content:"";position:absolute;top:0;left:0;width:4px;height:100%;background:var(--card-color,var(--primary)); }
+.db-quicknav-card:hover { transform:translateY(-3px);box-shadow:var(--shadow-lg);border-color:var(--card-color,var(--primary)); }
+.db-quicknav-icon { width:42px;height:42px;border-radius:var(--r-lg);display:flex;align-items:center;justify-content:center;background:rgba(128,128,128,.08);color:var(--card-color,var(--primary));flex-shrink:0; }
 .db-quicknav-text { flex:1;display:flex;flex-direction:column; }
 .db-quicknav-label { font-size:.88rem;font-weight:600;color:var(--text); }
 .db-quicknav-desc { font-size:.76rem;color:var(--text-muted); }
