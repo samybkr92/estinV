@@ -222,6 +222,11 @@ export default function LostFoundPage() {
                 <span className={`lf-type-badge lf-type-badge--${item.type}`}>{item.type==="lost"?t("lostFound.lost"):t("lostFound.found")}</span>
                 <span className="lf-cat-badge">{t(`lostFound.categories.${item.category}`) || item.category}</span>
               </div>
+              <div style={{ color:"red", fontWeight:"bold", fontSize:"12px", border:"2px solid red", padding:"5px", margin:"5px 0" }}>
+                DEBUG URL: {getPhotoUrl(item.photoUrl)}
+                <br/>
+                VERSION: {new Date().toLocaleTimeString()}
+              </div>
               <h3 className="lf-card-title">{item.title}</h3>
               <p className="lf-card-desc">{item.description}</p>
               <div className="lf-card-meta">
