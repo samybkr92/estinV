@@ -5,7 +5,15 @@ const multer   = require('multer');
 const path     = require('path');
 const fs       = require('fs');
 const { OAuth2Client } = require('google-auth-library');
-require('dotenv').config();
+require('dotenv').config({ path: './backend.env' });
+const cloudinary = require('cloudinary').v2;
+const { CloudinaryStorage } = require('multer-storage-cloudinary');
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key:    process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
+});
 
 const app    = express();
 // Use GOOGLE_CLIENT_ID first (backend var), fallback to VITE_GOOGLE_CLIENT_ID
@@ -37,11 +45,16 @@ if (fs.existsSync(distPath)) {
   app.use(express.static(distPath));
 }
 
+const storage = new CloudinaryStorage({
+  cloudinary: cloudinary,
+  params: {
+    folder: 'lost-found',
+    allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
+  },
+});
+
 const upload = multer({
-  storage: multer.diskStorage({
-    destination: (_r, _f, cb) => cb(null, uploadDir),
-    filename:    (_r, file, cb) => cb(null, `${Date.now()}-${Math.round(Math.random()*1e9)}${path.extname(file.originalname)}`),
-  }),
+  storage: storage,
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (_r, file, cb) => file.mimetype.startsWith('image/') ? cb(null, true) : cb(new Error('Images only')),
 });
@@ -455,7 +468,7 @@ app.get('/api/lost-found', async (req, res) => {
 app.post('/api/lost-found', upload.single('photo'), async (req, res) => {
   try {
     const data = { ...req.body };
-    if (req.file) data.photoUrl = `/uploads/${req.file.filename}`;
+    if (req.file) data.photoUrl = req.file.path;
     const item = await LostFound.create(data);
     res.status(201).json(item);
   } catch (err) { res.status(400).json({ error: err.message }); }
