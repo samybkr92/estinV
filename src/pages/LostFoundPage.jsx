@@ -190,12 +190,31 @@ export default function LostFoundPage() {
         )}
         {!loading && filtered.map(item=>(
           <article key={item._id} className={`card lf-card lf-card--${item.type}`}>
-            {item.photoUrl && <img 
+            {item.photoUrl && (
+              <div style={{ position: "relative" }}>
+                <img 
                   src={getPhotoUrl(item.photoUrl)} 
                   alt={item.title} 
                   className="lf-card-photo" 
-                  onError={(e) => e.target.src = "https://images.unsplash.com/photo-1595079676339-1534802ad6cf?w=400&q=80"}
-                />}
+                  crossOrigin="anonymous"
+                  onError={(e) => {
+                    console.error("Image failed:", e.target.src);
+                    e.target.src = "https://images.unsplash.com/photo-1595079676339-1534802ad6cf?w=400&q=80";
+                  }}
+                />
+                <div style={{ 
+                  fontSize: "8px", 
+                  color: "var(--text-muted)", 
+                  padding: "2px 4px", 
+                  background: "rgba(0,0,0,0.05)",
+                  wordBreak: "break-all",
+                  maxHeight: "20px",
+                  overflow: "hidden"
+                }}>
+                  URL: {getPhotoUrl(item.photoUrl)}
+                </div>
+              </div>
+            )}
             <div className="lf-card-body">
               <div className="lf-card-top">
                 <span className={`lf-type-badge lf-type-badge--${item.type}`}>{item.type==="lost"?t("lostFound.lost"):t("lostFound.found")}</span>
