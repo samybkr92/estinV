@@ -6,7 +6,7 @@ import SearchModal from "../components/SearchModal.jsx";
 import AccentPicker from "../components/AccentPicker.jsx";
 import {
   LayoutDashboard, CalendarDays, ClipboardCheck, Newspaper,
-  Info, Search, Bell, Menu, X, PackageSearch, Clock, User,
+  Info, Search, Bell, Menu, X, PackageSearch, Clock, User, ArrowLeft, ArrowRight,
   Sun, Moon, Cloudy, Globe, LogOut, ChevronDown, ShieldAlert,
 } from "lucide-react";
 
@@ -102,7 +102,10 @@ export default function MainLayout() {
             <EstinLogo size={32} />
             <span className="brand-text">Estinvents</span>
           </Link>
-          <Link to="/" className="sidebar-back-link">← {t("nav.backToSite")}</Link>
+          <Link to="/" className="sidebar-back-link" style={{ display: "flex", alignItems: "center", gap: ".3rem" }}>
+            {isRTL ? <ArrowRight size={13} /> : <ArrowLeft size={13} />}
+            {t("nav.backToSite")}
+          </Link>
         </div>
 
         <div className="sidebar-profile">
