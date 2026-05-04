@@ -50,7 +50,7 @@ export default function LoginPage() {
 
       // Force navigation to dashboard or role select based on user status
       if (!data.user.role || data.user.role === "pending") {
-        navigate("/role-select");
+        navigate("/select-role");
       } else {
         navigate("/dashboard");
       }
