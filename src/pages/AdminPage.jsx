@@ -4,7 +4,7 @@ import { useUi } from "../context/UiContext.jsx";
 import { useNavigate } from "react-router-dom";
 import { Users, CalendarDays, ClipboardCheck, PackageSearch, Newspaper, ShieldAlert, Trash2, CheckCircle, X } from "lucide-react";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API = import.meta.env.VITE_API_URL || "";
 
 async function countCollection(endpoint) {
   try {

@@ -5,7 +5,7 @@ import { useUi } from "../context/UiContext.jsx";
 import { CalendarDays, ClipboardCheck, PackageSearch, Clock, ArrowRight, Plus } from "lucide-react";
 import { SkeletonCard } from "../components/Skeleton.jsx";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API = import.meta.env.VITE_API_URL || "";
 
 function timeLabel(dt, lang) {
   const locale = lang === "ar" ? "ar-DZ" : lang === "fr" ? "fr-FR" : "en-GB";

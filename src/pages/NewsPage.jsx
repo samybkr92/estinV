@@ -6,7 +6,7 @@ import ConfirmDialog from "../components/ConfirmDialog.jsx";
 import { SkeletonCard } from "../components/Skeleton.jsx";
 import { Newspaper, Plus, X, Pencil } from "lucide-react";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API = import.meta.env.VITE_API_URL || "";
 const CATEGORIES = ["announcement","academic","achievement","sports","culture","event"];
 const CAT_COLORS = { announcement:"#00e5cc", academic:"#0ea5e9", achievement:"#22c55e", sports:"#f97316", culture:"#6366f1", event:"#ec4899" };
 

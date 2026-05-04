@@ -4,7 +4,7 @@ import { useAuth, parseEstinEmail } from "../context/AuthContext.jsx";
 import { useUi } from "../context/UiContext.jsx";
 import { GraduationCap, BookOpen, ChevronRight, Sparkles, Users } from "lucide-react";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API = import.meta.env.VITE_API_URL || "";
 
 const YEAR_GROUPS = {
   "1CP": Array.from({length:12},(_,i)=>`G${i+1}`),

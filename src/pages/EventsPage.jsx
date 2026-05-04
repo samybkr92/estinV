@@ -7,7 +7,7 @@ import ConfirmDialog from "../components/ConfirmDialog.jsx";
 import { SkeletonEventGrid } from "../components/Skeleton.jsx";
 import { Plus, X, Calendar, MapPin, Users, Lock, Search, Pencil } from "lucide-react";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API = import.meta.env.VITE_API_URL || "";
 const KINDS = ["all","workshop","conference","sports","cultural","academic","club","announcement"];
 const KIND_COLORS = { workshop:"#0ea5e9", conference:"#6366f1", sports:"#22c55e", cultural:"#ec4899", academic:"#f97316", club:"#00e5cc", announcement:"#a855f7" };
 

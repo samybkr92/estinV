@@ -12,7 +12,7 @@ const QUICK_LINKS = [
   { label: "News",            path: "/news",       icon: Newspaper },
 ];
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API = import.meta.env.VITE_API_URL || "";
 
 export default function SearchModal({ onClose }) {
   const [query,    setQuery]    = useState("");

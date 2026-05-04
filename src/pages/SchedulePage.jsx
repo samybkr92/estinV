@@ -6,7 +6,7 @@ import ConfirmDialog from "../components/ConfirmDialog.jsx";
 import { SkeletonCard } from "../components/Skeleton.jsx";
 import { Clock, Plus, X, AlertCircle, CheckCircle, Calendar, Pencil } from "lucide-react";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API = import.meta.env.VITE_API_URL || "";
 const YEARS   = ["1CP","2CP","1CS","2CS","3CS"];
 const SEMS    = ["S1","S2"];
 const TYPES   = ["lecture","td","tp"];

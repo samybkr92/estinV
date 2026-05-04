@@ -7,7 +7,12 @@ import { SkeletonCard } from "../components/Skeleton.jsx";
 import { PackageSearch, Plus, X, Upload, Search, Pencil } from "lucide-react";
 import { useUi } from "../context/UiContext.jsx";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API = import.meta.env.VITE_API_URL || "";
+const getPhotoUrl = (path) => {
+  if (!path) return null;
+  if (path.startsWith("http")) return path;
+  return `${API}${path.startsWith("/") ? "" : "/"}${path}`;
+};
 const CATEGORIES = ["all","electronics","clothing","documents","keys","bag","other"];
 
 const EMPTY_FORM = { type:"lost", title:"", description:"", category:"other", location:"", reporterName:"", contactEmail:"" };
@@ -62,7 +67,7 @@ export default function LostFoundPage() {
   const openEdit = (item) => {
     setEditItem(item);
     setForm({ type:item.type, title:item.title, description:item.description||"", category:item.category, location:item.location||"", reporterName:item.reporterName||"", contactEmail:item.contactEmail });
-    setFile(null); setPreview(item.photoUrl ? `${API}${item.photoUrl}` : null);
+    setFile(null); setPreview(item.photoUrl ? getPhotoUrl(item.photoUrl) : null);
     setShowModal(true);
   };
 
@@ -165,7 +170,7 @@ export default function LostFoundPage() {
         )}
         {!loading && filtered.map(item=>(
           <article key={item._id} className={`card lf-card lf-card--${item.type}`}>
-            {item.photoUrl && <img src={`${API}${item.photoUrl}`} alt={item.title} className="lf-card-photo"/>}
+            {item.photoUrl && <img src={getPhotoUrl(item.photoUrl)} alt={item.title} className="lf-card-photo"/>}
             <div className="lf-card-body">
               <div className="lf-card-top">
                 <span className={`lf-type-badge lf-type-badge--${item.type}`}>{item.type==="lost"?t("lostFound.lost"):t("lostFound.found")}</span>

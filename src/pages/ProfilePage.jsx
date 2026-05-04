@@ -3,7 +3,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 import { useUi } from "../context/UiContext.jsx";
 import { User, Mail, BookOpen, Hash, Building2, Calendar, Save, Shield } from "lucide-react";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API = import.meta.env.VITE_API_URL || "";
 const YEARS    = ["1CP", "2CP", "1CS", "2CS", "3CS"];
 const SECTIONS = ["G1", "G2", "G3", "G4", "G5", "G6"];
 const DEPTS    = ["Computer Science", "Mathematics", "Physics", "Networks & Telecom", "Embedded Systems", "AI & Data Science"];

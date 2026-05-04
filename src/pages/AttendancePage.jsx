@@ -7,7 +7,7 @@ import StatusBadge from "../components/StatusBadge.jsx";
 import { SkeletonTable } from "../components/Skeleton.jsx";
 import { Plus, X, BarChart2, Info, Pencil } from "lucide-react";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API = import.meta.env.VITE_API_URL || "";
 
 const EMPTY_FORM = {
   professorName:"", professorEmail:"",
