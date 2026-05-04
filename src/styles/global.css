@@ -279,9 +279,9 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
 }
 .hero-content { position: relative; padding: 3.5rem; max-width: 560px; color: #fff; }
 .hero-kicker { text-transform: uppercase; letter-spacing: .18em; font-weight: 600; font-size: .72rem; color: rgba(255,255,255,.65); margin-bottom: .85rem; }
-.hero-title { margin: 0 0 .85rem; font-size: 3.2rem; letter-spacing: -.06em; font-weight: 800; line-height: 1.1; color: #fff; }
-.hero-title span { color: var(--primary); }
-.hero-subtitle { font-size: 1.1rem; line-height: 1.65; color: rgba(255,255,255,.8); margin-bottom: 2rem; }
+.hero-title { margin: 0 0 .85rem; font-size: 3.6rem; letter-spacing: -.06em; font-weight: 800; line-height: 1.1; color: #fff; }
+.hero-title span { color: var(--primary); display: block; }
+.hero-subtitle { font-size: 1.2rem; line-height: 1.65; color: rgba(255,255,255,.8); margin-bottom: 2.2rem; }
 .hero-actions { display: flex; gap: .85rem; flex-wrap: wrap; justify-content: center; align-items: center; }
 
 /* ── Ecosystem ───────────────────────────────────────────── */
@@ -920,8 +920,8 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
 @media (max-width:600px) {
   .page-container { padding-inline:1rem; overflow-x: hidden; }
   .navbar .page-container, .navbar-inner { overflow: visible; }
-  .hero-card { height: 240px; max-width: 100%; }
-  .hero-title { font-size: 1.4rem; margin-bottom: 0.3rem; }
+  .hero-card { height: 280px; max-width: 100%; }
+  .hero-title { font-size: 1.6rem; margin-bottom: 0.3rem; }
   .hero-content { padding: 0.8rem 1rem; }
   .hero-subtitle { display: none; }
   .hero-actions { flex-direction: column !important; gap: 0.8rem; align-items: stretch; width: 100%; max-width: 320px; margin: 0 auto; }
