@@ -203,15 +203,17 @@ export default function LostFoundPage() {
                   }}
                 />
                 <div style={{ 
-                  fontSize: "8px", 
-                  color: "var(--text-muted)", 
-                  padding: "2px 4px", 
-                  background: "rgba(0,0,0,0.05)",
+                  fontSize: "10px", 
+                  color: "#ef4444", 
+                  fontWeight: "800",
+                  padding: "4px", 
+                  background: "rgba(255,255,255,0.9)",
+                  border: "1px solid #ef4444",
                   wordBreak: "break-all",
-                  maxHeight: "20px",
-                  overflow: "hidden"
+                  zIndex: 100,
+                  position: "relative"
                 }}>
-                  URL: {getPhotoUrl(item.photoUrl)}
+                  DEBUG URL: {getPhotoUrl(item.photoUrl)}
                 </div>
               </div>
             )}
