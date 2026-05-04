@@ -269,7 +269,7 @@ html[data-theme="grey"]  .navbar { background: rgb(106,106,106); border-color: v
 
 /* ── Hero ────────────────────────────────────────────────── */
 .hero-wrapper { padding-top: 1rem; }
-.hero-card { position: relative; border-radius: var(--r-2xl); overflow: hidden; min-height: 200px; max-height: 200px; box-shadow: var(--shadow-xl); }
+.hero-card { position: relative; border-radius: var(--r-2xl); overflow: hidden; min-height: 200px; max-height: 200px; max-width: 860px; margin: 0 auto; box-shadow: var(--shadow-xl); }
 .hero-background {
   position: absolute; inset: 0;
   background-image:
