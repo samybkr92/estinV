@@ -320,6 +320,11 @@ app.put('/api/auth/role', async (req, res) => {
     if (clubEmail) update.clubEmail = clubEmail;
     const user = await User.findByIdAndUpdate(userId, update, { new: true });
     if (!user) return res.status(404).json({ error: 'Utilisateur introuvable' });
+
+    console.log(`✅ [ROLE_ASSIGNED] User: ${user.email} set role to: ${role}`);
+    const count = await User.countDocuments();
+    console.log(`📊 [DB_STATS] Total users in "${mongoose.connection.name}": ${count}`);
+
     res.json({ success: true, user: {
       id: user._id, email: user.email, name: user.name, picture: user.picture, role: user.role,
       year: user.year, section: user.section, speciality: user.speciality,
