@@ -35,35 +35,5 @@ To make the project presentable (and not limited to localhost), it is designed t
 
 For the exact setup (MongoDB URI, Google OAuth allowed origins, Render/Vercel environment variables, etc.), follow: **[HOSTING_GUIDE.md](./HOSTING_GUIDE.md)**.
 
-
-## Local Development
-
-### Backend
-Run the server:
-
-```bash
-npm run start
-```
-
-### Frontend
-Start the development server:
-
-```bash
-npm run dev
-```
-
-## Notes (for your presentation)
-
-This project demonstrates a complete web application workflow:
-
-- **Frontend**: user interface and routing for campus services
-- **Backend**: REST APIs, authentication, and role-based access (admin console)
-- **Database**: persistent storage with MongoDB Atlas
-- **Uploads**: Cloudinary integration for stable Lost & Found images
-
-During the demo, keep in mind that Google OAuth is restricted to **@estin.dz**, and the deployed configuration must match the OAuth client IDs + API URL in the hosting environment.
-
----
-
 Built to improve campus communication and organization at ESTIN University—Estinvents helps students and staff stay connected with less effort and faster access to the information that matters.
 
