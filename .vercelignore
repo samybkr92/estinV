@@ -1,0 +1,8 @@
+.claude/
+node_modules/
+uploads/
+dist/
+.env
+.env.*
+!.env.example
+server.js
