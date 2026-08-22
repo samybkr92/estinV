@@ -21,3 +21,6 @@ yarn-error.log*
 
 # Claude Code agent worktrees (large, machine-local)
 .claude/worktrees/
+.vercel
+.env*
+!.env.example
