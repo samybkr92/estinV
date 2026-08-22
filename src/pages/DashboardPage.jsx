@@ -167,7 +167,7 @@ export default function DashboardPage() {
                 : longDate(now, lang)}
             </p>
           </div>
-          <div className="row" style={{ flex: "0 0 auto", gap: 8 }}>
+          <div className="row hero-actions">
             <Link to="/schedule" className="btn btn--accent">
               <Icon name="clock" size={14} /> {t("nav.schedule")}
             </Link>

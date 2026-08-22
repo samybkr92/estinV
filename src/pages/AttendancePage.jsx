@@ -152,7 +152,7 @@ export default function AttendancePage() {
               <p className="meta" style={{ marginTop: 3 }}>{t("ui.attendanceSub")}</p>
             </div>
           </div>
-          <div className="row" style={{ gap: 8, flex: "0 0 auto" }}>
+          <div className="row hero-actions">
             <input type="date" className="input num" style={{ width: "auto" }}
               value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} />
             {canManageAttendance && (
