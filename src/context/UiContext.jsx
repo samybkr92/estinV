@@ -6,16 +6,55 @@ const LANG_KEY   = "estin_ui_lang";
 const ACCENT_KEY = "estin_ui_accent";
 
 export const ACCENT_COLORS = {
-  teal:       { name:"Sarcelle",      hex:"#00e5cc", dark:"#00e5cc", shadow:"rgba(0,229,204,.3)"    },
-  skyblue:    { name:"Bleu ciel",     hex:"#1f6b8b", dark:"#1d576f", shadow:"rgb(19, 58, 75)"       },
-  green:      { name:"Vert",          hex:"#22c55e", dark:"#22c55e", shadow:"rgba(34,197,94,.3)"    },
-  darkgreen:  { name:"Vert foncé",    hex:"#0a3c1d", dark:"#0c3a1e", shadow:"rgba(21,128,61,.3)"    },
-  purple:     { name:"Violet",        hex:"#441c69", dark:"#442265", shadow:"rgba(168,85,247,.3)"   },
-  orange:     { name:"Orange",        hex:"#df630a", dark:"#dc6c11", shadow:"rgba(249,115,22,.3)"   },
-  pink:       { name:"Rose",          hex:"#a42d68", dark:"#a32767", shadow:"rgba(236,72,153,.3)"   },
-  red:        { name:"Rouge",         hex:"#ff3131", dark:"#ff2323", shadow:"rgba(239,68,68,.3)"    },
-  yellow:     { name:"Jaune",         hex:"#f5ce0b", dark:"#fad106", shadow:"rgba(202,138,4,.3)"    },
-  brown:      { name:"Marron",        hex:"#4d2d23", dark:"#492e24", shadow:"rgba(65,29,17,.77)"    },
+  blue:   { name:"Blue",   fr:"Bleu",     ar:"أزرق",    hex:"#4C8DFF" },
+  teal:   { name:"Teal",   fr:"Sarcelle", ar:"فيروزي",  hex:"#34E0D2" },
+  green:  { name:"Green",  fr:"Vert",     ar:"أخضر",    hex:"#4FBF7B" },
+  indigo: { name:"Indigo", fr:"Indigo",   ar:"نيلي",    hex:"#9B7BFF" },
+  pink:   { name:"Pink",   fr:"Rose",     ar:"وردي",    hex:"#FF7BA8" },
+  red:    { name:"Red",    fr:"Rouge",    ar:"أحمر",    hex:"#F2635C" },
+  orange: { name:"Orange", fr:"Orange",   ar:"برتقالي", hex:"#FF9451" },
+  amber:  { name:"Amber",  fr:"Ambre",    ar:"كهرماني", hex:"#E8B44C" },
+  brown:  { name:"Brown",  fr:"Marron",   ar:"بني",     hex:"#A9825C" },
+  silver: { name:"Silver", fr:"Argent",   ar:"فضي",     hex:"#C9CDD6" },
+};
+
+/* Theme palettes — exact values from the Estinvents Glass handoff */
+export const THEMES = {
+  light: { bg:"#E4E6EB", txt:"#0B0D12", txt2:"rgba(11,13,18,.60)",  txt3:"rgba(11,13,18,.40)",
+           surf:"rgba(255,255,255,.44)", surf2:"rgba(255,255,255,.68)", brd:"rgba(255,255,255,.75)",
+           chip:"rgba(255,255,255,.40)", spec:"rgba(255,255,255,1)",   grid:"rgba(11,13,18,.10)",
+           shdw:"0 22px 48px rgba(16,20,34,.16)", header:"rgba(238,239,241,.62)", wall:"#EEEFF1",
+           sheen:"rgba(255,255,255,.85)", edge:"rgba(255,255,255,.92)", underedge:"rgba(11,13,18,.06)" },
+  dark:  { bg:"#000000", txt:"#F2F2F4", txt2:"rgba(242,242,244,.62)", txt3:"rgba(242,242,244,.36)",
+           surf:"rgba(255,255,255,.07)", surf2:"rgba(255,255,255,.13)", brd:"rgba(255,255,255,.20)",
+           chip:"rgba(255,255,255,.08)", spec:"rgba(255,255,255,.34)",  grid:"rgba(255,255,255,.05)",
+           shdw:"0 26px 68px rgba(0,0,0,.55)", header:"rgba(0,0,0,.55)", wall:"#000000",
+           sheen:"rgba(255,255,255,.16)", edge:"rgba(255,255,255,.30)", underedge:"rgba(255,255,255,.05)" },
+  grey:  { bg:"#3C3C3C", txt:"#F7F7F7", txt2:"rgba(247,247,247,.66)", txt3:"rgba(247,247,247,.44)",
+           surf:"rgba(255,255,255,.12)", surf2:"rgba(255,255,255,.19)", brd:"rgba(255,255,255,.26)",
+           chip:"rgba(255,255,255,.13)", spec:"rgba(255,255,255,.38)",  grid:"rgba(255,255,255,.06)",
+           shdw:"0 22px 54px rgba(0,0,0,.38)", header:"rgba(60,60,60,.58)", wall:"#3C3C3C",
+           sheen:"rgba(255,255,255,.22)", edge:"rgba(255,255,255,.36)", underedge:"rgba(255,255,255,.06)" },
+};
+
+/* Session type tones, shared by Schedule / Dashboard / Attendance */
+export const TONE = { cours:"#4C8DFF", td:"#8B7BFF", tp:"#F59E0B", cancelled:"#F04444" };
+
+/* ── colour maths ───────────────────────────────────────────── */
+const toRgb = (h) => {
+  const s = String(h).replace("#", "");
+  const n = parseInt(s.length === 3 ? s.split("").map(c => c + c).join("") : s, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+export const rgba = (h, a) => { const c = toRgb(h); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
+const relLum = (h) => {
+  const c = toRgb(h).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+export const onText = (h) => { const l = relLum(h); return (l + 0.05) / 0.05 >= 1.05 / (l + 0.05) ? "#0A0B0E" : "#FFFFFF"; };
+const mix = (h, target, t) => {
+  const a = toRgb(h), b = toRgb(target);
+  return "#" + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, "0")).join("");
 };
 
 const T = {
@@ -36,7 +75,7 @@ const T = {
     themes:{ light:"Light", dark:"Dark", grey:"Grey", color:"Interface Color" },
     roleSelect:{ hello:"Hello, {name}!", subtitle:"Tell us your role to access the ESTIN platform.", iAmStudent:"I am a student", studentDesc:"Schedule, events, lost & found and news.", iAmProfessor:"I am a teacher/administration", professorDesc:"Attendance, schedules, events and news.", back:"← Back", detected:"Detected from your email — please verify.", academicYear:"Academic year", speciality:"Speciality", group:"Group", studentId:"Student ID", matricule:"e.g. 230012", title:"Title", dept:"Department", clubQuestion:"Are you a member of a club?", clubDesc:"If you belong to an ESTIN club, you can link your club account to post events.", inClub:"Yes, I'm in a club", inClubDesc:"I want to link my club account", noClub:"No, I'm just a student", noClubDesc:"Standard campus access", clubEmailTitle:"Your club's email address", clubEmailDesc:"Enter the official club address (format: clubname@estin.dz). It must be different from your personal address.", clubEmailPlaceholder:"e.g. soai@estin.dz", skip:"Skip this step", saving:"Saving…", next:"Next →", continue:"Continue →", finish:"Finish →" },
     login:{ title:"Estinvents", subtitle:"ESTIN Campus Platform", portal:"Student & Faculty Portal", serverOnline:"Server connected", serverOffline:"Server offline — start the backend", authenticating:"Authenticating…", footerNote:"Sign in with your @estin.dz address. All ESTIN students and faculty can access the platform.", returnHome:"Back to homepage", continueGoogle:"Continue with Google" },
-    landing:{ heroKicker:"Estinvents Platform · ESTIN Béjaïa", heroTitle:"Your Campus,", heroTitleSpan:" Centralized.", heroSub:"The all-in-one hub for university life — connecting students and faculty to events, schedules, lost & found and campus news.", getStarted:"Get Started →", learnMore:"Learn More", ecosystem:"Ecosystem", ecosystemTitle:"Everything you need", ecosystemSub:"Campus modules designed for the modern ESTIN student academic experience.", privacy:"Privacy", terms:"Terms" },
+    landing:{ heroKicker:"Estinvents Platform · ESTIN Béjaïa", heroTitle:"Your campus,", heroTitleSpan:"centralized.", heroSub:"Schedules, faculty attendance, events, lost & found and campus news — all in one place.", getStarted:"Get started", learnMore:"Learn More", ecosystem:"Ecosystem", ecosystemTitle:"Everything you need", ecosystemSub:"Campus modules designed for the modern ESTIN student academic experience.", privacy:"Privacy", terms:"Terms" },
   },
   fr: {
     nav:{ events:"Événements", professors:"Professeurs", news:"Actualités", about:"À propos", login:"Connexion", dashboard:"Tableau de bord", backToSite:"Retour au site", mainMenu:"Menu principal", lostFound:"Objets perdus", schedule:"Emploi du temps", profile:"Mon profil", admin:"Administration système", attendance:"Présences" },
@@ -55,7 +94,7 @@ const T = {
     themes:{ light:"Clair", dark:"Sombre", grey:"Gris", color:"Couleur d'interface" },
     roleSelect:{ hello:"Bonjour, {name} !", subtitle:"Dites-nous votre rôle pour accéder à la plateforme ESTIN.", iAmStudent:"Je suis étudiant(e)", studentDesc:"Emploi du temps, événements, objets perdus et actualités.", iAmProfessor:"Je suis enseignant(e)/administration", professorDesc:"Présences, emplois du temps, événements et actualités.", back:"← Retour", detected:"Détecté depuis votre adresse e-mail — veuillez vérifier.", academicYear:"Année académique", speciality:"Spécialité", group:"Groupe", studentId:"Matricule", matricule:"ex. 230012", title:"Titre", dept:"Département", clubQuestion:"Êtes-vous membre d'un club ?", clubDesc:"Si vous faites partie d'un club ESTIN, vous pouvez lier votre compte club pour publier des événements.", inClub:"Oui, je suis dans un club", inClubDesc:"Je veux lier mon compte club", noClub:"Non, je suis simple étudiant(e)", noClubDesc:"Accès standard au campus", clubEmailTitle:"Adresse e-mail de votre club", clubEmailDesc:"Entrez l'adresse officielle de votre club (format: nomclub@estin.dz). Elle doit être différente de votre adresse personnelle.", clubEmailPlaceholder:"ex. soai@estin.dz", skip:"Ignorer cette étape", saving:"Enregistrement…", next:"Suivant →", continue:"Continuer →", finish:"Terminer →" },
     login:{ title:"Estinvents", subtitle:"Plateforme Campus ESTIN", portal:"Portail étudiant & enseignant", serverOnline:"Serveur connecté", serverOffline:"Serveur hors ligne — démarrez le backend", authenticating:"Authentification en cours…", footerNote:"Connectez-vous avec votre adresse @estin.dz. Tous les étudiants et enseignants ESTIN peuvent accéder à la plateforme.", returnHome:"Retour à l'accueil", continueGoogle:"Continuer avec Google" },
-    landing:{ heroKicker:"Plateforme Estinvents · ESTIN Béjaïa", heroTitle:"Votre Campus,", heroTitleSpan:" Centralisé.", heroSub:"Le hub tout-en-un pour la vie universitaire — connectant étudiants et enseignants aux événements, emplois du temps, objets perdus et actualités du campus ESTIN.", getStarted:"Commencer →", learnMore:"En savoir plus", ecosystem:"Écosystème", ecosystemTitle:"Tout ce dont vous avez besoin", ecosystemSub:"Des modules campus conçus pour l'expérience académique moderne de l'étudiant ESTIN.", privacy:"Confidentialité", terms:"Conditions" },
+    landing:{ heroKicker:"Plateforme Estinvents · ESTIN Béjaïa", heroTitle:"Votre campus,", heroTitleSpan:"centralisé.", heroSub:"Emplois du temps, présences des enseignants, événements, objets perdus et actualités — un seul endroit.", getStarted:"Commencer", learnMore:"En savoir plus", ecosystem:"Écosystème", ecosystemTitle:"Tout ce dont vous avez besoin", ecosystemSub:"Des modules campus conçus pour l'expérience académique moderne de l'étudiant ESTIN.", privacy:"Confidentialité", terms:"Conditions" },
   },
   ar: {
     nav:{ events:"الفعاليات", professors:"الأساتذة", news:"الأخبار", about:"حول", login:"تسجيل الدخول", dashboard:"لوحة التحكم", backToSite:"العودة للموقع", mainMenu:"القائمة الرئيسية", lostFound:"المفقودات والمكتشفات", schedule:"الجدول الزمني", profile:"ملفي الشخصي", admin:"لوحة الإدارة", attendance:"الحضور" },
@@ -74,9 +113,102 @@ const T = {
     themes:{ light:"فاتح", dark:"داكن", grey:"رمادي", color:"لون الواجهة" },
     roleSelect:{ hello:"مرحباً، {name}!", subtitle:"أخبرنا بدورك للوصول إلى منصة ESTIN.", iAmStudent:"أنا طالب/ة", studentDesc:"الجدول الزمني، الفعاليات، المفقودات والأخبار.", iAmProfessor:"أنا أستاذ/ة / إدارة", professorDesc:"الحضور، الجداول الزمنية، الفعاليات والأخبار.", back:"رجوع →", detected:"تم الكشف من بريدك الإلكتروني — يرجى التحقق.", academicYear:"السنة الدراسية", speciality:"التخصص", group:"المجموعة", studentId:"رقم التسجيل", matricule:"مثال: 230012", title:"اللقب", dept:"القسم", clubQuestion:"هل أنت عضو في نادٍ؟", clubDesc:"إذا كنت عضواً في نادٍ ESTIN، يمكنك ربط حسابك بحساب النادي لنشر الفعاليات.", inClub:"نعم، أنا في نادٍ", inClubDesc:"أريد ربط حساب النادي", noClub:"لا، أنا طالب عادي", noClubDesc:"الوصول القياسي للحرم", clubEmailTitle:"بريد ناديك الإلكتروني", clubEmailDesc:"أدخل العنوان الرسمي لناديك (صيغة: اسم_النادي@estin.dz). يجب أن يكون مختلفاً عن عنوانك الشخصي.", clubEmailPlaceholder:"مثال: soai@estin.dz", skip:"تخطي هذه الخطوة", saving:"جارٍ الحفظ...", next:"التالي →", continue:"متابعة →", finish:"إنهاء →" },
     login:{ title:"Estinvents", subtitle:"منصة حرم ESTIN", portal:"بوابة الطلاب والأساتذة", serverOnline:"الخادم متصل", serverOffline:"الخادم غير متصل — شغّل الخادم الخلفي", authenticating:"جارٍ المصادقة...", footerNote:"سجّل الدخول بعنوان @estin.dz. يمكن لجميع طلاب وأساتذة ESTIN الوصول إلى المنصة.", returnHome:"العودة للصفحة الرئيسية", continueGoogle:"المتابعة مع Google" },
-    landing:{ heroKicker:"منصة Estinvents · ESTIN بجاية", heroTitle:"حرمك الجامعي،", heroTitleSpan:" مُوحَّد.", heroSub:"المنصة الشاملة للحياة الجامعية — تربط الطلاب والأساتذة بالفعاليات والجداول والمفقودات وأخبار حرم ESTIN.", getStarted:"ابدأ الآن ←", learnMore:"اعرف أكثر", ecosystem:"النظام البيئي", ecosystemTitle:"كل ما تحتاجه", ecosystemSub:"وحدات الحرم الجامعي مصممة لتجربة طالب ESTIN الأكاديمية الحديثة.", privacy:"الخصوصية", terms:"الشروط" },
+    landing:{ heroKicker:"منصة Estinvents · ESTIN بجاية", heroTitle:"حرمك الجامعي،", heroTitleSpan:"في مكان واحد.", heroSub:"الجداول وحضور الأساتذة والفعاليات والمفقودات وأخبار الحرم — كل ذلك في منصة واحدة.", getStarted:"ابدأ الآن", learnMore:"اعرف أكثر", ecosystem:"النظام البيئي", ecosystemTitle:"كل ما تحتاجه", ecosystemSub:"وحدات الحرم الجامعي مصممة لتجربة طالب ESTIN الأكاديمية الحديثة.", privacy:"الخصوصية", terms:"الشروط" },
   },
 };
+
+
+/* ── Copy added by the Glass redesign (merged into T below) ──── */
+const UI_EXTRA = {
+  en: { ui: {
+    campus:"Campus", academic:"Academic", services:"Services",
+    home:"Home", boardTag:"Campus board", campusOpen:"Campus open",
+    facultyNow:"Faculty right now", boardToday:"Today on campus", rightNow:"On campus now",
+    thisWeek:"This week", pulse:"Campus pulse", upNext:"Up next", startsIn:"until start",
+    join:"Join room", semester:"Semester", weekLoad:"Week load", clubs:"Active clubs",
+    live:"Live", next:"Up next", done:"Done", enter:"Enter", signup:"Sign up",
+    color:"Interface color", language:"Language", appearance:"Appearance",
+    appearanceNote:"Three themes, one accent color.", close:"Close",
+    notifications:"Notifications", noNotifications:"No notifications",
+    tapToCycle:"Click to change", byCategory:"By category", activity:"Recent activity",
+    moderation:"Moderation queue", health:"Platform health", lastUpdate:"Updated at",
+    export:"Export", readMore:"Read", reads:"reads", trending:"Trending", featured:"Featured",
+    briefing:"Weekly briefing", receiveNews:"Campus news every Monday morning.",
+    ctaTitle:"Ready to join the campus?",
+    ctaSub:"Sign in with your @estin.dz address and find everything in one place.",
+    adminSub:"Manage campus events, lost & found and announcements.",
+    attendanceSub:"Live tracking of faculty, delays and cancellations.",
+    lostSub:"Report a loss or recover what was handed in.",
+    newsSub:"Announcements, results and official campus news.",
+    eventsSub:"Workshops, conferences, clubs and competitions.",
+    scheduleSub:"Your weekly sessions, live.",
+    dashSub:"Everything happening on campus today.",
+    profileSub:"Your account, appearance and campus details.",
+    stats:{ faculty:"Faculty present", clubs:"Active clubs", events:"Events", lost:"Lost & found" },
+    rate:"present", none:"Nothing yet", searchHint:"Search a course, room or event…",
+    resolvedShort:"Resolved", contact:"Contact", newEvent:"New event", days:"days",
+    dayShort:["Sun","Mon","Tue","Wed","Thu"],
+  }},
+  fr: { ui: {
+    campus:"Campus", academic:"Académique", services:"Services",
+    home:"Accueil", boardTag:"Tableau du campus", campusOpen:"Campus ouvert",
+    facultyNow:"Enseignants maintenant", boardToday:"Séances du jour", rightNow:"Sur le campus maintenant",
+    thisWeek:"Cette semaine", pulse:"Activité du campus", upNext:"Prochaine séance", startsIn:"avant le début",
+    join:"Rejoindre la salle", semester:"Semestre", weekLoad:"Charge de la semaine", clubs:"Clubs actifs",
+    live:"En cours", next:"À suivre", done:"Terminé", enter:"Entrer", signup:"S'inscrire",
+    color:"Couleur d'interface", language:"Langue", appearance:"Apparence",
+    appearanceNote:"Trois thèmes, une seule couleur d'accent.", close:"Fermer",
+    notifications:"Notifications", noNotifications:"Aucune notification",
+    tapToCycle:"Cliquez pour changer", byCategory:"Par catégorie", activity:"Activité récente",
+    moderation:"File de modération", health:"État de la plateforme", lastUpdate:"Mis à jour à",
+    export:"Exporter", readMore:"Lire", reads:"lectures", trending:"Tendances", featured:"À la une",
+    briefing:"Bulletin hebdo", receiveNews:"Les actualités du campus chaque lundi matin.",
+    ctaTitle:"Prêt à rejoindre le campus ?",
+    ctaSub:"Connectez-vous avec votre adresse @estin.dz et retrouvez tout au même endroit.",
+    adminSub:"Gérez les événements, les objets perdus et les actualités du campus.",
+    attendanceSub:"Suivi en direct des enseignants, retards et annulations.",
+    lostSub:"Signalez une perte ou retrouvez ce qui a été déposé.",
+    newsSub:"Annonces, résultats et actualités officielles du campus.",
+    eventsSub:"Ateliers, conférences, clubs et compétitions.",
+    scheduleSub:"Vos séances de la semaine, en direct.",
+    dashSub:"Tout ce qui se passe aujourd'hui sur le campus.",
+    profileSub:"Votre compte, votre apparence et vos informations campus.",
+    stats:{ faculty:"Enseignants présents", clubs:"Clubs actifs", events:"Événements", lost:"Objets perdus" },
+    rate:"présence", none:"Rien pour l'instant", searchHint:"Rechercher un cours, une salle, un événement…",
+    resolvedShort:"Résolu", contact:"Contacter", newEvent:"Nouvel événement", days:"jours",
+    dayShort:["Dim","Lun","Mar","Mer","Jeu"],
+  }},
+  ar: { ui: {
+    campus:"الحرم", academic:"الدراسة", services:"الخدمات",
+    home:"الرئيسية", boardTag:"لوحة الحرم", campusOpen:"الحرم مفتوح",
+    facultyNow:"الأساتذة الآن", boardToday:"حصص اليوم", rightNow:"في الحرم الآن",
+    thisWeek:"هذا الأسبوع", pulse:"نشاط الحرم", upNext:"الحصة القادمة", startsIn:"حتى البداية",
+    join:"انضم إلى القاعة", semester:"السداسي", weekLoad:"حجم الأسبوع", clubs:"أندية نشطة",
+    live:"جارية", next:"قادمة", done:"انتهت", enter:"ادخل", signup:"إنشاء حساب",
+    color:"لون الواجهة", language:"اللغة", appearance:"المظهر",
+    appearanceNote:"ثلاثة أنماط، لون واحد.", close:"إغلاق",
+    notifications:"الإشعارات", noNotifications:"لا توجد إشعارات",
+    tapToCycle:"اضغط للتغيير", byCategory:"حسب الفئة", activity:"النشاط الأخير",
+    moderation:"قائمة المراجعة", health:"حالة المنصة", lastUpdate:"آخر تحديث",
+    export:"تصدير", readMore:"اقرأ", reads:"قراءة", trending:"الأكثر قراءة", featured:"مميز",
+    briefing:"النشرة الأسبوعية", receiveNews:"أخبار الحرم كل يوم اثنين صباحاً.",
+    ctaTitle:"جاهز للانضمام؟",
+    ctaSub:"سجّل الدخول بعنوان @estin.dz وستجد كل شيء في مكان واحد.",
+    adminSub:"إدارة الفعاليات والمفقودات وأخبار الحرم.",
+    attendanceSub:"متابعة مباشرة للأساتذة والتأخير والإلغاء.",
+    lostSub:"أبلغ عن فقدان أو استرجع ما تم إيداعه.",
+    newsSub:"إعلانات ونتائج وأخبار الحرم الرسمية.",
+    eventsSub:"ورش، مؤتمرات، أندية ومسابقات.",
+    scheduleSub:"حصص أسبوعك، مباشرة.",
+    dashSub:"كل ما يحدث اليوم في الحرم.",
+    profileSub:"حسابك ومظهرك ومعلوماتك الجامعية.",
+    stats:{ faculty:"أساتذة حاضرون", clubs:"أندية نشطة", events:"فعاليات", lost:"مفقودات" },
+    rate:"حضور", none:"لا شيء بعد", searchHint:"ابحث عن مقياس أو قاعة أو فعالية…",
+    resolvedShort:"حُلّت", contact:"تواصل", newEvent:"فعالية جديدة", days:"أيام",
+    dayShort:["أحد","اثنين","ثلاثاء","أربعاء","خميس"],
+  }},
+};
+for (const l of ["en","fr","ar"]) Object.assign(T[l], UI_EXTRA[l]);
 
 function getStored(key, fallback, valid) {
   if (typeof window === "undefined") return fallback;
@@ -89,18 +221,45 @@ function getStored(key, fallback, valid) {
   }
 }
 
-function applyAccentVars(accentKey, theme) {
-  const a    = ACCENT_COLORS[accentKey] || ACCENT_COLORS.teal;
-  const hex  = theme === "dark" ? (a.dark || a.hex) : a.hex;
-  const root = document.documentElement;
-  root.style.setProperty("--primary",        hex);
-  root.style.setProperty("--primary-shadow", a.shadow);
-  root.style.setProperty("--primary-soft",   hex + "1a");
-  root.style.setProperty("--sidebar-active", hex + "22");
+function applyThemeVars(accentKey, mode) {
+  const A  = ACCENT_COLORS[accentKey] || ACCENT_COLORS.teal;
+  const P  = THEMES[mode] || THEMES.dark;
+  const accent = A.hex;
+  const onac   = onText(accent);
+  const root   = document.documentElement;
+
+  const V = {
+    "--bg": P.bg, "--txt": P.txt, "--txt2": P.txt2, "--txt3": P.txt3,
+    "--surf": P.surf, "--surf2": P.surf2, "--brd": P.brd, "--chip": P.chip,
+    "--spec": P.spec, "--grid": P.grid, "--gshadow": P.shdw,
+    "--glass-sheen": P.sheen, "--glass-edge": P.edge, "--glass-underedge": P.underedge,
+    "--headerBg": P.header, "--wall": P.wall, "--gb": "40px",
+
+    "--accent": accent, "--onac": onac,
+    "--accent2":    mix(accent, "#FFFFFF", 0.30),
+    "--accentSoft": mix(accent, "#000000", 0.32),
+    "--accentDark": mix(accent, "#000000", 0.62),
+    "--accentDark2":mix(accent, "#000000", 0.28),
+    "--acsoft":  rgba(accent, mode === "light" ? 0.15 : 0.17),
+    "--b1":      rgba(accent, mode === "light" ? 0.85 : 0.30),
+    "--b2":      rgba(accent, mode === "light" ? 0.70 : 0.22),
+    "--b3":      rgba(accent, mode === "light" ? 0.55 : 0.17),
+    "--b4":      rgba(accent, mode === "light" ? 0.42 : 0.13),
+    "--vig": mode === "light" ? "rgba(14,17,24,.05)" : "rgba(0,0,0,.30)",
+
+    "--gap": "clamp(10px,1.5vw,18px)",
+
+    /* legacy aliases kept so any un-migrated markup still renders */
+    "--primary": accent, "--primary-soft": rgba(accent, 0.15),
+    "--primary-shadow": rgba(accent, 0.35),
+    "--text": P.txt, "--text-muted": P.txt2, "--border": P.brd, "--surface": P.surf,
+  };
+  for (const k in V) root.style.setProperty(k, V[k]);
+  root.style.colorScheme = mode === "light" ? "light" : "dark";
 }
 
 export function UiProvider({ children }) {
-  const [theme,  setThemeState]  = useState(() => getStored(THEME_KEY,  "light", ["light","dark","grey"]));
+  const [theme,  setThemeState]  = useState(() => getStored(THEME_KEY,  "dark", ["light","dark","grey"]));
   const [lang,   setLangState]   = useState(() => getStored(LANG_KEY,   "fr",    ["en","fr","ar"]));
   const [accent, setAccentState] = useState(() => getStored(ACCENT_KEY, "teal",  Object.keys(ACCENT_COLORS)));
 
@@ -117,7 +276,7 @@ export function UiProvider({ children }) {
   }, [theme]);
 
   useLayoutEffect(() => {
-    applyAccentVars(accent, theme);
+    applyThemeVars(accent, theme);
     try {
       localStorage.setItem(ACCENT_KEY, accent);
     } catch (e) {}
@@ -147,9 +306,14 @@ export function UiProvider({ children }) {
   }
 
   const isRTL = lang === "ar";
+  const accentHex  = (ACCENT_COLORS[accent] || ACCENT_COLORS.teal).hex;
+  const accentName = (() => {
+    const a = ACCENT_COLORS[accent] || ACCENT_COLORS.teal;
+    return lang === "fr" ? a.fr : lang === "ar" ? a.ar : a.name;
+  })();
 
   return (
-    <UiContext.Provider value={{ theme, setTheme, toggleTheme, lang, setLang, accent, setAccent, t, ACCENT_COLORS, isRTL }}>
+    <UiContext.Provider value={{ theme, setTheme, toggleTheme, lang, setLang, accent, setAccent, t, ACCENT_COLORS, THEMES, TONE, accentHex, accentName, isRTL, dir: isRTL ? "rtl" : "ltr" }}>
       {children}
     </UiContext.Provider>
   );

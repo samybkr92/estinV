@@ -39,15 +39,21 @@ export function AuthProvider({ children }) {
   const isAdministration= role === "administration";
   const isAdmin         = role === "admin";
 
+  // A student who linked a club address in role selection posts on that club's
+  // behalf: the role stays "student" so they keep student-side features, but
+  // they gain the club posting rights. Mirrored server-side in server.js.
+  const hasLinkedClub = Boolean(user?.clubEmail);
+  const postsForClub  = isClubMember || hasLinkedClub;
+
   // Permissions — as per specification
   // Events: clubs + professors + administration + admin
-  const canCreateEvent      = isClubMember || isProfessor || isAdministration || isAdmin;
+  const canCreateEvent      = postsForClub || isProfessor || isAdministration || isAdmin;
   // Schedule: professors + administration + admin
   const canManageSchedule   = isProfessor || isAdministration || isAdmin;
   // Attendance: professors + administration + admin
   const canManageAttendance = isProfessor || isAdministration || isAdmin;
   // News: clubs + professors + administration + admin
-  const canPostNews         = isClubMember || isProfessor || isAdministration || isAdmin;
+  const canPostNews         = postsForClub || isProfessor || isAdministration || isAdmin;
   // Lost & Found: every logged-in user
   const canReportLostFound  = Boolean(user);
 
@@ -61,7 +67,7 @@ export function AuthProvider({ children }) {
   return (
     <AuthContext.Provider value={{
       user, setUser, updateUser, signOut,
-      isStudent, isProfessor, isClubMember, isAdministration, isAdmin,
+      isStudent, isProfessor, isClubMember, isAdministration, isAdmin, hasLinkedClub,
       canCreateEvent, canManageSchedule, canManageAttendance, canPostNews, canReportLostFound,
       isOwnerOf,
     }}>

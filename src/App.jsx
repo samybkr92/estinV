@@ -18,13 +18,13 @@ import NotFoundPage   from "./pages/NotFoundPage.jsx";
 function ProtectedRoute({ children }) {
   const { user } = useAuth();
   if (!user)       return <Navigate to="/login"       replace />;
-  if (!user.role)  return <Navigate to="/select-role" replace />;
+  if (!user?.role) return <Navigate to="/select-role" replace />;
   return children;
 }
 function RoleRoute({ children }) {
   const { user } = useAuth();
   if (!user)     return <Navigate to="/login"     replace />;
-  if (user.role) return <Navigate to="/dashboard" replace />;
+  if (user?.role) return <Navigate to="/dashboard" replace />;
   return children;
 }
 function AdminRoute({ children }) {
@@ -38,7 +38,9 @@ export default function App() {
   const { user } = useAuth();
   return (
     <Routes>
-      <Route path="/"      element={user ? <Navigate to="/dashboard" replace /> : <LandingPage />} />
+      {/* "/" is the public campus board — reachable from the sidebar Home button
+          while signed in, which is why it must not bounce to /dashboard. */}
+      <Route path="/"      element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/select-role" element={<RoleRoute><RoleSelectPage /></RoleRoute>} />
       <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>

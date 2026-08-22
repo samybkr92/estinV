@@ -1,37 +1,45 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useToast } from "../context/ToastContext.jsx";
-import { useUi } from "../context/UiContext.jsx";
+import { useUi, TONE, rgba } from "../context/UiContext.jsx";
+import { useNow, pad, toMin } from "../hooks/useNow.js";
 import ConfirmDialog from "../components/ConfirmDialog.jsx";
 import { SkeletonCard } from "../components/Skeleton.jsx";
-import { Clock, Plus, X, AlertCircle, CheckCircle, Calendar, Pencil } from "lucide-react";
+import Icon from "../components/Icon.jsx";
 
 const API = import.meta.env.VITE_API_URL || "";
-const YEARS   = ["1CP","2CP","1CS","2CS","3CS"];
-const SEMS    = ["S1","S2"];
-const TYPES   = ["lecture","td","tp"];
-const TYPE_COLORS = { lecture:"#0ea5e9", td:"#6366f1", tp:"#f97316" };
+const YEARS = ["1CP", "2CP", "1CS", "2CS", "3CS"];
+const SEMS  = ["S1", "S2"];
+const TYPES = ["lecture", "td", "tp"];
+
+/* the design's four session tones, keyed to this backend's type values */
+const toneOf = (type, cancelled) =>
+  cancelled ? TONE.cancelled
+  : (type || "").toLowerCase() === "tp" ? TONE.tp
+  : (type || "").toLowerCase() === "td" ? TONE.td
+  : TONE.cours;
 
 const YEAR_GROUPS = {
-  "1CP": Array.from({length:12},(_,i)=>`G${i+1}`),
-  "2CP": Array.from({length:10},(_,i)=>`G${i+1}`),
-  "1CS": Array.from({length:8}, (_,i)=>`G${i+1}`),
-  "2CS": Array.from({length:6}, (_,i)=>`G${i+1}`),
-  "3CS": Array.from({length:6}, (_,i)=>`G${i+1}`),
+  "1CP": Array.from({ length: 12 }, (_, i) => `G${i + 1}`),
+  "2CP": Array.from({ length: 10 }, (_, i) => `G${i + 1}`),
+  "1CS": Array.from({ length: 8 },  (_, i) => `G${i + 1}`),
+  "2CS": Array.from({ length: 6 },  (_, i) => `G${i + 1}`),
+  "3CS": Array.from({ length: 6 },  (_, i) => `G${i + 1}`),
 };
 
+const DAY_START = 8;   // grid starts at 08:00
+const DAY_END   = 18;  // …and ends at 18:00
+const HOUR_PX   = 66;
+
 export default function SchedulePage() {
-  const { user, canManageSchedule, isOwnerOf } = useAuth();
+  const { user, canManageSchedule } = useAuth();
   const toast = useToast();
-  const { t, lang } = useUi();
+  const { t, isRTL } = useUi();
+  const now = useNow(30000);
 
   const DAYS_RAW = t("schedule.days");
   const DAYS = Array.isArray(DAYS_RAW) ? DAYS_RAW : [];
-  const SPECS = [
-    { key:"CS",  label: t("schedule.specs.CS") },
-    { key:"AI",  label: t("schedule.specs.AI") },
-    { key:"IOT", label: t("schedule.specs.IOT") },
-  ];
+  const DAY_SHORT = t("ui.dayShort");
 
   const [slots,      setSlots]      = useState([]);
   const [loading,    setLoading]    = useState(true);
@@ -49,28 +57,28 @@ export default function SchedulePage() {
   const groups = YEAR_GROUPS[yearFilter] || YEAR_GROUPS["1CS"];
 
   const emptyForm = {
-    course:"", code:"",
+    course: "", code: "",
     professor: canManageSchedule ? (user?.name || "") : "",
     professorEmail: canManageSchedule ? (user?.email || "") : "",
-    room:"", section: secFilter, year: yearFilter,
-    dayOfWeek:0, startTime:"08:00", endTime:"09:30",
-    type:"lecture", semester: semFilter, speciality: null,
+    room: "", section: secFilter, year: yearFilter,
+    dayOfWeek: 0, startTime: "08:00", endTime: "09:30",
+    type: "lecture", semester: semFilter, speciality: null,
     ownerEmail: user?.email || "",
   };
   const [form, setForm] = useState(emptyForm);
 
   useEffect(() => {
     setLoading(true);
-    const p = new URLSearchParams({ year:yearFilter, section:secFilter, semester:semFilter });
+    const p = new URLSearchParams({ year: yearFilter, section: secFilter, semester: semFilter });
     fetch(`${API}/api/schedule?${p}`)
-      .then(r => r.json())
-      .then(data => setSlots(Array.isArray(data) ? data : []))
+      .then((r) => r.json())
+      .then((data) => setSlots(Array.isArray(data) ? data : []))
       .catch(() => setSlots([]))
       .finally(() => setLoading(false));
   }, [yearFilter, secFilter, semFilter]);
 
   const openCreate = () => { setEditSlot(null); setForm(emptyForm); setShowModal(true); };
-  const openEdit   = (slot) => {
+  const openEdit = (slot) => {
     setEditSlot(slot);
     setForm({
       course: slot.course, code: slot.code || "", professor: slot.professor || "",
@@ -87,369 +95,328 @@ export default function SchedulePage() {
     e.preventDefault();
     try {
       if (editSlot) {
-        const res  = await fetch(`${API}/api/schedule/${editSlot._id}`, {
-          method:"PUT", headers:{"Content-Type":"application/json"},
-          body: JSON.stringify({ ...form, requesterEmail:user?.email, requesterRole:user?.role }),
+        const res = await fetch(`${API}/api/schedule/${editSlot._id}`, {
+          method: "PUT", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...form, requesterEmail: user?.email, requesterRole: user?.role }),
         });
         const data = await res.json();
-        if (res.ok) { setSlots(p => p.map(s => s._id===editSlot._id ? data : s)); toast(t("profile.saved"),"success"); }
-        else toast(data.error||t("common.error"),"error");
+        if (res.ok) { setSlots((p) => p.map((s) => (s._id === editSlot._id ? data : s))); toast(t("profile.saved"), "success"); }
+        else toast(data.error || "Error", "error");
       } else {
-        const res  = await fetch(`${API}/api/schedule`, {
-          method:"POST", headers:{"Content-Type":"application/json"},
+        const res = await fetch(`${API}/api/schedule`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ ...form, type: form.type.toLowerCase(), ownerEmail: user?.email }),
         });
         const data = await res.json();
-        if (res.ok) { setSlots(p => [...p, data]); toast(t("schedule.addSession"),"success"); }
-        else toast(data.error||t("common.error"),"error");
+        if (res.ok) { setSlots((p) => [...p, data]); toast(t("schedule.addSession"), "success"); }
+        else toast(data.error || "Error", "error");
       }
       setShowModal(false);
-    } catch { toast(t("login.serverOffline"),"error"); }
+    } catch { toast(t("login.serverOffline"), "error"); }
   };
 
   const handleCancel = async (id) => {
     try {
       await fetch(`${API}/api/schedule/${id}`, {
-        method:"PUT", headers:{"Content-Type":"application/json"},
-        body: JSON.stringify({ cancelled:true, cancelNote, requesterEmail:user?.email, requesterRole:user?.role }),
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cancelled: true, cancelNote, requesterEmail: user?.email, requesterRole: user?.role }),
       });
     } catch {}
-    setSlots(p => p.map(s => s._id===id ? {...s, cancelled:true, cancelNote} : s));
-    toast(t("schedule.cancelled"),"warning");
+    setSlots((p) => p.map((s) => (s._id === id ? { ...s, cancelled: true, cancelNote } : s)));
+    toast(t("schedule.cancelled"), "warning");
     setShowCancel(null); setCancelNote("");
   };
 
   const handleRestore = async (id) => {
     try {
       await fetch(`${API}/api/schedule/${id}`, {
-        method:"PUT", headers:{"Content-Type":"application/json"},
-        body: JSON.stringify({ cancelled:false, cancelNote:"", requesterEmail:user?.email, requesterRole:user?.role }),
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cancelled: false, cancelNote: "", requesterEmail: user?.email, requesterRole: user?.role }),
       });
     } catch {}
-    setSlots(p => p.map(s => s._id===id ? {...s, cancelled:false, cancelNote:""} : s));
-    toast(t("schedule.restoreSession"),"success");
+    setSlots((p) => p.map((s) => (s._id === id ? { ...s, cancelled: false, cancelNote: "" } : s)));
+    toast(t("schedule.restoreSession"), "success");
   };
 
   const handleDelete = async () => {
     setDeleting(true);
     try {
-      await fetch(`${API}/api/schedule/${confirmDel}?requesterEmail=${encodeURIComponent(user?.email||"")}&requesterRole=${user?.role||""}`, {method:"DELETE"});
+      await fetch(`${API}/api/schedule/${confirmDel}?requesterEmail=${encodeURIComponent(user?.email || "")}&requesterRole=${user?.role || ""}`, { method: "DELETE" });
     } catch {}
-    setSlots(p => p.filter(s => s._id !== confirmDel));
-    toast(t("common.delete"),"info");
+    setSlots((p) => p.filter((s) => s._id !== confirmDel));
+    toast(t("common.delete"), "info");
     setConfirmDel(null); setDeleting(false);
   };
 
-  const byDay = (DAYS || []).map((day, idx) => ({
-    day,
-    slots: slots.filter(s => s.dayOfWeek === idx).sort((a,b) => a.startTime.localeCompare(b.startTime)),
-  }));
+  /* ── derived view data ─────────────────────────────────── */
+  const byDay = useMemo(() => DAYS.map((day, idx) => ({
+    day, idx,
+    slots: slots.filter((s) => s.dayOfWeek === idx).sort((a, b) => (a.startTime || "").localeCompare(b.startTime || "")),
+  })), [slots, DAYS]);
+
+  const d = new Date(now);
+  const todayIdx = d.getDay();
+  const nowMin = d.getHours() * 60 + d.getMinutes();
+  const showNowLine = nowMin >= DAY_START * 60 && nowMin <= DAY_END * 60;
+  const nowTop = ((nowMin - DAY_START * 60) / 60) * HOUR_PX;
+
+  const hours = Array.from({ length: DAY_END - DAY_START }, (_, i) => DAY_START + i);
 
   return (
-    <div className="page-grid">
-      <div style={{ gridColumn:"span 12" }}>
-        <div className="schedule-page-header">
-          <div>
-            <h2 className="card-title" style={{ fontSize:"1.4rem" }}>{t("schedule.title")}</h2>
-            <p className="card-subtitle">{yearFilter} · {secFilter} · {semFilter}</p>
+    <>
+      {/* ── Header card ─────────────────────────────────────── */}
+      <section className="glass card">
+        <div className="spread">
+          <div className="center" style={{ minWidth: 0 }}>
+            <span className="itile itile--accent itile--lg"><Icon name="clock" size={20} /></span>
+            <div style={{ minWidth: 0 }}>
+              <h2 className="h2">{t("schedule.title")}</h2>
+              <p className="meta" style={{ marginTop: 3 }}>
+                <span className="num">{yearFilter} · {secFilter} · {semFilter}</span> — {t("ui.scheduleSub")}
+              </p>
+            </div>
           </div>
-          {canManageSchedule && (
-            <button className="btn-primary" onClick={openCreate}>
-              <Plus size={14} style={{marginRight:4}}/>{t("schedule.addSession")}
-            </button>
-          )}
-        </div>
-
-        <div className="schedule-filters">
-          <div style={{ display:"flex", gap:".35rem", flexWrap:"wrap" }}>
-            {YEARS.map(y => (
-              <button key={y}
-                className={`filter-pill${yearFilter===y?" filter-pill--active":""}`}
-                onClick={() => { setYearFilter(y); setSecFilter("G1"); }}>
-                {y}
-              </button>
-            ))}
-          </div>
-          <div style={{ display:"flex", gap:".35rem", flexWrap:"wrap", alignItems:"center" }}>
-            {groups.map(g => (
-              <button key={g}
-                className={`filter-pill filter-pill--sm${secFilter===g?" filter-pill--active":""}`}
-                onClick={() => setSecFilter(g)}>
-                {g}
-              </button>
-            ))}
-            <span style={{ width:1, height:18, background:"var(--border)", margin:"0 .25rem" }}/>
-            {SEMS.map(s => (
-              <button key={s}
-                className={`filter-pill${semFilter===s?" filter-pill--active":""}`}
-                onClick={() => setSemFilter(s)}>
-                {s}
-              </button>
-            ))}
-            <span style={{ marginLeft:"auto", display:"flex", gap:".35rem" }}>
-              <button className={`filter-pill${view==="week"?" filter-pill--active":""}`} onClick={() => setView("week")}>{t("common.week")}</button>
-              <button className={`filter-pill${view==="list"?" filter-pill--active":""}`} onClick={() => setView("list")}>{t("common.list")}</button>
-            </span>
-          </div>
-        </div>
-
-        <div className="schedule-legend">
-          {TYPES.map(tp => (
-            <span key={tp} className="schedule-legend-item">
-              <span className="schedule-legend-dot" style={{ backgroundColor:TYPE_COLORS[tp] }}/>
-              {tp.toUpperCase()}
-            </span>
-          ))}
-          <span className="schedule-legend-item">
-            <span className="schedule-legend-dot" style={{ backgroundColor:"#ef4444" }}/>
-            {t("schedule.cancelled")}
-          </span>
-        </div>
-
-        {loading ? <SkeletonCard lines={6}/> : slots.length === 0 ? (
-          <div className="db-empty" style={{ padding:"4rem 2rem" }}>
-            <Calendar size={44} color="var(--text-muted)"/>
-            <p>{t("schedule.noSlots")}</p>
+          <div className="row" style={{ gap: 8, flex: "0 0 auto" }}>
+            <div className="seg">
+              <button type="button" className={`seg-btn${view === "week" ? " is-on" : ""}`} onClick={() => setView("week")}>{t("common.week")}</button>
+              <button type="button" className={`seg-btn${view === "list" ? " is-on" : ""}`} onClick={() => setView("list")}>{t("common.list")}</button>
+            </div>
             {canManageSchedule && (
-              <button className="btn-primary" style={{ marginTop:".75rem" }} onClick={openCreate}>
-                <Plus size={13} style={{marginRight:4}}/>{t("schedule.addSession")}
+              <button type="button" className="btn btn--accent btn--sm" onClick={openCreate}>
+                <Icon name="plus" size={14} /> {t("schedule.addSession")}
               </button>
             )}
           </div>
-        ) : view === "week" ? (
-          <div className="schedule-week-grid">
-            {byDay.map(({ day, slots:ds }) => (
-              <div key={day} className="schedule-day-col">
-                <div className="schedule-day-header">{day}</div>
-                <div className="schedule-day-body">
-                  {ds.length === 0
-                    ? <div className="schedule-empty-day">{t("schedule.free")}</div>
-                    : ds.map(slot => (
-                      <div key={slot._id} className={`schedule-slot${slot.cancelled?" schedule-slot--cancelled":""}`}
-                        style={{ borderLeftColor: slot.cancelled ? "#ef4444" : TYPE_COLORS[slot.type] || "var(--primary)" }}>
-                        <div className="schedule-slot-time"><Clock size={10}/>{slot.startTime}–{slot.endTime}</div>
-                        <p className="schedule-slot-course">{slot.course}</p>
-                        <p className="schedule-slot-sub">{slot.room}·{slot.professor}</p>
-                        <span className="schedule-slot-type"
-                          style={{ backgroundColor: slot.cancelled ? "#ef4444" : TYPE_COLORS[slot.type] }}>
-                          {slot.cancelled ? t("schedule.cancelled") : slot.type?.toUpperCase()}
-                        </span>
-                        {slot.cancelled && slot.cancelNote && (
-                          <p className="schedule-slot-cancel-note">⚠ {slot.cancelNote}</p>
-                        )}
-                        {isOwnerOf(slot.ownerEmail) && (
-                          <div className="schedule-slot-actions">
-                            <button className="slot-action-btn slot-action-btn--delete" onClick={() => openEdit(slot)}>
-                              <Pencil size={10}/>
-                            </button>
-                            {slot.cancelled
-                              ? <button className="slot-action-btn slot-action-btn--restore" onClick={() => handleRestore(slot._id)}>
-                                  <CheckCircle size={10}/>{t("schedule.restoreSession")}
-                                </button>
-                              : <button className="slot-action-btn slot-action-btn--cancel" onClick={() => setShowCancel(slot._id)}>
-                                  <AlertCircle size={10}/>{t("common.cancel")}
-                                </button>
-                            }
-                            <button className="slot-action-btn slot-action-btn--delete" onClick={() => setConfirmDel(slot._id)}>
-                              <X size={10}/>
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    ))
-                  }
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="schedule-list-view">
-            {byDay.map(({ day, slots:ds }) => ds.length > 0 && (
-              <div key={day} className="schedule-list-day">
-                <h3 className="schedule-list-day-title">{day}</h3>
-                {ds.map(slot => (
-                  <div key={slot._id} className={`card schedule-list-item${slot.cancelled?" schedule-list-item--cancelled":""}`}>
-                    <div className="schedule-list-time">
-                      <Clock size={13} color={slot.cancelled?"#ef4444":TYPE_COLORS[slot.type]}/>
-                      <span>{slot.startTime}–{slot.endTime}</span>
-                    </div>
-                    <div className="schedule-list-info">
-                      <p className="schedule-list-course">{slot.course}</p>
-                      <p className="schedule-list-sub">{slot.room} · {slot.professor} · {slot.code}</p>
-                      {slot.cancelled && slot.cancelNote && (
-                        <p className="schedule-list-cancel-note">⚠ {slot.cancelNote}</p>
-                      )}
-                    </div>
-                    <span className="schedule-slot-type"
-                      style={{ backgroundColor: slot.cancelled?"#ef4444":TYPE_COLORS[slot.type], alignSelf:"flex-start" }}>
-                      {slot.cancelled?t("schedule.cancelled"):slot.type?.toUpperCase()}
-                    </span>
-                    {isOwnerOf(slot.ownerEmail) && (
-                      <div className="schedule-slot-actions">
-                        <button className="slot-action-btn slot-action-btn--cancel" style={{borderColor:"#6366f1",color:"#6366f1"}} onClick={() => openEdit(slot)}>
-                          <Pencil size={11}/>
-                        </button>
-                        {slot.cancelled
-                          ? <button className="slot-action-btn slot-action-btn--restore" onClick={() => handleRestore(slot._id)}>
-                              <CheckCircle size={11}/>
-                            </button>
-                          : <button className="slot-action-btn slot-action-btn--cancel" onClick={() => setShowCancel(slot._id)}>
-                              <AlertCircle size={11}/>
-                            </button>
-                        }
-                        <button className="slot-action-btn slot-action-btn--delete" onClick={() => setConfirmDel(slot._id)}>
-                          <X size={11}/>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+        </div>
 
-      {showModal && (
-        <div className="modal-overlay" onClick={e => e.target===e.currentTarget && setShowModal(false)}>
-          <div className="card modal-content">
-            <div className="modal-header">
-              <h3 className="card-title">{editSlot ? t("schedule.editSession") : t("schedule.addSession")}</h3>
-              <button className="modal-close" onClick={() => setShowModal(false)}><X size={18}/></button>
-            </div>
-            <form onSubmit={handleSubmit} className="form-stack">
-              <div className="form-row-2">
-                <div className="field-group">
-                  <label className="field-label">{t("schedule.course")} *</label>
-                  <div className="field-input-wrapper">
-                    <input className="field-input" required placeholder={t("schedule.coursePlaceholder")} value={form.course} onChange={e=>setForm(f=>({...f,course:e.target.value}))}/>
-                  </div>
-                </div>
-                <div className="field-group">
-                  <label className="field-label">{t("schedule.code")}</label>
-                  <div className="field-input-wrapper">
-                    <input className="field-input" placeholder="ex. ALG102" value={form.code} onChange={e=>setForm(f=>({...f,code:e.target.value}))}/>
-                  </div>
-                </div>
-              </div>
-              <div className="form-row-2">
-                <div className="field-group">
-                  <label className="field-label">{t("schedule.professor")}</label>
-                  <div className="field-input-wrapper">
-                    <input className="field-input" value={form.professor} onChange={e=>setForm(f=>({...f,professor:e.target.value}))}/>
-                  </div>
-                </div>
-                <div className="field-group">
-                  <label className="field-label">{t("schedule.room")}</label>
-                  <div className="field-input-wrapper">
-                    <input className="field-input" placeholder="ex. SM2" value={form.room} onChange={e=>setForm(f=>({...f,room:e.target.value}))}/>
-                  </div>
-                </div>
-              </div>
-              <div className="form-row-3">
-                <div className="field-group">
-                  <label className="field-label">{t("schedule.day")}</label>
-                  <div className="field-input-wrapper">
-                    <select className="field-input" value={form.dayOfWeek} onChange={e=>setForm(f=>({...f,dayOfWeek:Number(e.target.value)}))}>
-                      {DAYS.map((d,i) => <option key={d} value={i}>{d}</option>)}
-                    </select>
-                  </div>
-                </div>
-                <div className="field-group">
-                  <label className="field-label">{t("schedule.start")}</label>
-                  <div className="field-input-wrapper">
-                    <input className="field-input" type="time" value={form.startTime} onChange={e=>setForm(f=>({...f,startTime:e.target.value}))}/>
-                  </div>
-                </div>
-                <div className="field-group">
-                  <label className="field-label">{t("schedule.end")}</label>
-                  <div className="field-input-wrapper">
-                    <input className="field-input" type="time" value={form.endTime} onChange={e=>setForm(f=>({...f,endTime:e.target.value}))}/>
-                  </div>
-                </div>
-              </div>
-              <div className="form-row-3">
-                <div className="field-group">
-                  <label className="field-label">{t("schedule.type")}</label>
-                  <div className="field-input-wrapper">
-                    <select className="field-input" value={form.type} onChange={e=>setForm(f=>({...f,type:e.target.value.toLowerCase()}))}>
-                      {TYPES.map(tp => <option key={tp} value={tp}>{tp.toUpperCase()}</option>)}
-                    </select>
-                  </div>
-                </div>
-                <div className="field-group">
-                  <label className="field-label">{t("schedule.year")}</label>
-                  <div className="field-input-wrapper">
-                    <select className="field-input" value={form.year} onChange={e=>setForm(f=>({...f,year:e.target.value}))}>
-                      {YEARS.map(y => <option key={y}>{y}</option>)}
-                    </select>
-                  </div>
-                </div>
-                <div className="field-group">
-                  <label className="field-label">{t("schedule.group")}</label>
-                  <div className="field-input-wrapper">
-                    <select className="field-input" value={form.section} onChange={e=>setForm(f=>({...f,section:e.target.value}))}>
-                      {(YEAR_GROUPS[form.year] || YEAR_GROUPS["1CS"]).map(g => <option key={g}>{g}</option>)}
-                    </select>
-                  </div>
-                </div>
-              </div>
-              {["2CS","3CS"].includes(form.year) && (
-                <div className="field-group">
-                  <label className="field-label">{t("schedule.speciality")}</label>
-                  <div className="role-pill-row">
-                    {SPECS.map(s => (
-                      <button key={s.key} type="button"
-                        className={`role-pill${form.speciality===s.key?" role-pill--active":""}`}
-                        onClick={() => setForm(f=>({...f,speciality:s.key}))}>
-                        {s.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-              <div className="modal-footer">
-                <button type="submit" className="btn-primary">{editSlot?t("common.save"):t("schedule.addSession")}</button>
-                <button type="button" className="btn-chip btn-chip--ghost" onClick={() => setShowModal(false)}>{t("common.cancel")}</button>
-              </div>
-            </form>
+        {/* Filters */}
+        <div className="stack-sm" style={{ marginTop: 16 }}>
+          <div className="pill-row">
+            {YEARS.map((y) => (
+              <button key={y} type="button" className={`pill${yearFilter === y ? " is-on" : ""}`}
+                onClick={() => { setYearFilter(y); setSecFilter("G1"); }}>{y}</button>
+            ))}
           </div>
+          <div className="pill-row">
+            {groups.map((g) => (
+              <button key={g} type="button" className={`pill${secFilter === g ? " is-on" : ""}`}
+                onClick={() => setSecFilter(g)}>{g}</button>
+            ))}
+            <span style={{ width: 1, height: 18, background: "var(--brd)", margin: "0 4px" }} />
+            {SEMS.map((s) => (
+              <button key={s} type="button" className={`pill${semFilter === s ? " is-on" : ""}`}
+                onClick={() => setSemFilter(s)}>{s}</button>
+            ))}
+          </div>
+          <div className="pill-row" style={{ gap: 14, marginTop: 2 }}>
+            {[["cours", TONE.cours, "Cours"], ["td", TONE.td, "TD"], ["tp", TONE.tp, "TP"], ["cancelled", TONE.cancelled, t("schedule.cancelled")]].map(([k, c, l]) => (
+              <span key={k} className="micro" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <span className="dot-live" style={{ background: c, width: 7, height: 7 }} />{l}
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Week grid ───────────────────────────────────────── */}
+      {loading ? (
+        <section className="glass card"><SkeletonCard lines={6} /></section>
+      ) : view === "week" ? (
+        <section className="glass card">
+          <div className="scroll-x">
+            <div className="wk">
+              <div className="wk-hours">
+                {hours.map((h) => <div key={h} className="wk-hour num">{pad(h)}:00</div>)}
+              </div>
+
+              {byDay.map((col) => {
+                const isToday = col.idx === todayIdx;
+                return (
+                  <div key={col.idx} className="wk-day">
+                    <div className={`wk-dayhead${isToday ? " is-today" : ""}`}>{DAY_SHORT?.[col.idx] || col.day}</div>
+                    <div className="wk-col" style={{ height: hours.length * HOUR_PX }}>
+                      {hours.map((h, i) => <span key={h} className="wk-line" style={{ top: i * HOUR_PX }} />)}
+
+                      {col.slots.map((s) => {
+                        const start = toMin(s.startTime), end = toMin(s.endTime);
+                        const top = ((start - DAY_START * 60) / 60) * HOUR_PX + 4;
+                        const height = Math.max(28, ((end - start) / 60) * HOUR_PX - 8);
+                        const tone = toneOf(s.type, s.cancelled);
+                        const mine = canManageSchedule;
+                        return (
+                          <div key={s._id} className="wk-ev" title={`${s.course} · ${s.room}`}
+                            style={{
+                              top, height,
+                              background: `linear-gradient(150deg, ${rgba(tone, 0.42)}, ${rgba(tone, 0.18)})`,
+                              opacity: s.cancelled ? 0.55 : 1,
+                              cursor: mine ? "pointer" : "default",
+                            }}
+                            onClick={mine ? () => openEdit(s) : undefined}>
+                            <b style={{ textDecoration: s.cancelled ? "line-through" : "none" }}>{s.course}</b>
+                            <i className="num">{s.startTime} · {s.room}</i>
+                          </div>
+                        );
+                      })}
+
+                      {isToday && showNowLine && <span className="wk-now" style={{ top: nowTop }} />}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          {slots.length === 0 && <div className="empty"><Icon name="clock" size={26} /><p>{t("schedule.noSlots")}</p></div>}
+        </section>
+      ) : (
+        /* ── List / agenda view ────────────────────────────── */
+        <div className="grid grid-2">
+          {byDay.map((col) => (
+            <section key={col.idx} className="glass card">
+              <div className="card-head card-head--tight">
+                <h3 className="h3" style={{ color: col.idx === todayIdx ? "var(--accent)" : undefined }}>{col.day}</h3>
+                <span className="micro num">{col.slots.length}</span>
+              </div>
+              {col.slots.length === 0 ? (
+                <p className="meta" style={{ padding: "6px 2px" }}>{t("ui.none")}</p>
+              ) : (
+                <ul className="stack-sm">
+                  {col.slots.map((s) => {
+                    const tone = toneOf(s.type, s.cancelled);
+                    return (
+                      <li key={s._id} className="lrow" style={{ opacity: s.cancelled ? 0.6 : 1 }}>
+                        <span className="lrow-bar" style={{ background: tone }} />
+                        <span className="lrow-time num">{s.startTime}</span>
+                        <span className="lrow-main">
+                          <span className="lrow-title" style={{ textDecoration: s.cancelled ? "line-through" : "none" }}>{s.course}</span>
+                          <span className="lrow-meta">{s.room} · {s.professor}</span>
+                        </span>
+                        <span className="tag" style={{ background: `${tone}26`, borderColor: "transparent", color: tone }}>
+                          {(s.type || "").toUpperCase()}
+                        </span>
+                        {canManageSchedule && (
+                          <span className="row" style={{ gap: 4, flexWrap: "nowrap" }}>
+                            <button type="button" className="xbtn" title={t("common.edit")} onClick={() => openEdit(s)}><Icon name="edit" size={13} /></button>
+                            {s.cancelled
+                              ? <button type="button" className="xbtn" title={t("schedule.restoreSession")} onClick={() => handleRestore(s._id)}><Icon name="check" size={13} /></button>
+                              : <button type="button" className="xbtn" title={t("schedule.cancelSession")} onClick={() => setShowCancel(s._id)}><Icon name="x" size={13} /></button>}
+                            <button type="button" className="xbtn" title={t("common.delete")} onClick={() => setConfirmDel(s._id)}><Icon name="trash" size={13} /></button>
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          ))}
         </div>
       )}
 
+      {/* ── Create / edit modal ─────────────────────────────── */}
+      {showModal && (
+        <div className="overlay" onClick={(e) => e.target === e.currentTarget && setShowModal(false)}>
+          <form className="glass modal modal--wide" onSubmit={handleSubmit}>
+            <div className="modal-head">
+              <h3 className="h2">{editSlot ? t("schedule.editSession") : t("schedule.addSession")}</h3>
+              <button type="button" className="xbtn" onClick={() => setShowModal(false)}><Icon name="x" size={14} stroke={2.2} /></button>
+            </div>
+
+            <div className="grid grid-2" style={{ gap: 12 }}>
+              <div className="field" style={{ gridColumn: "1 / -1" }}>
+                <label>{t("schedule.course")}</label>
+                <input className="input" required value={form.course} placeholder={t("schedule.coursePlaceholder")}
+                  onChange={(e) => setForm({ ...form, course: e.target.value })} />
+              </div>
+              <div className="field">
+                <label>{t("schedule.code")}</label>
+                <input className="input" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} />
+              </div>
+              <div className="field">
+                <label>{t("schedule.room")}</label>
+                <input className="input" required value={form.room} onChange={(e) => setForm({ ...form, room: e.target.value })} />
+              </div>
+              <div className="field">
+                <label>{t("schedule.professor")}</label>
+                <input className="input" required value={form.professor} onChange={(e) => setForm({ ...form, professor: e.target.value })} />
+              </div>
+              <div className="field">
+                <label>{t("schedule.type")}</label>
+                <select className="select" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
+                  {TYPES.map((x) => <option key={x} value={x}>{x.toUpperCase()}</option>)}
+                </select>
+              </div>
+              <div className="field">
+                <label>{t("schedule.day")}</label>
+                <select className="select" value={form.dayOfWeek} onChange={(e) => setForm({ ...form, dayOfWeek: Number(e.target.value) })}>
+                  {DAYS.map((day, i) => <option key={day} value={i}>{day}</option>)}
+                </select>
+              </div>
+              <div className="field">
+                <label>{t("schedule.year")}</label>
+                <select className="select" value={form.year} onChange={(e) => setForm({ ...form, year: e.target.value })}>
+                  {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
+                </select>
+              </div>
+              <div className="field">
+                <label>{t("schedule.group")}</label>
+                <select className="select" value={form.section} onChange={(e) => setForm({ ...form, section: e.target.value })}>
+                  {(YEAR_GROUPS[form.year] || groups).map((g) => <option key={g} value={g}>{g}</option>)}
+                </select>
+              </div>
+              <div className="field">
+                <label>{t("schedule.semester")}</label>
+                <select className="select" value={form.semester} onChange={(e) => setForm({ ...form, semester: e.target.value })}>
+                  {SEMS.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </div>
+              <div className="field">
+                <label>{t("schedule.start")}</label>
+                <input className="input num" type="time" required value={form.startTime}
+                  onChange={(e) => setForm({ ...form, startTime: e.target.value })} />
+              </div>
+              <div className="field">
+                <label>{t("schedule.end")}</label>
+                <input className="input num" type="time" required value={form.endTime}
+                  onChange={(e) => setForm({ ...form, endTime: e.target.value })} />
+              </div>
+            </div>
+
+            <div className="modal-foot">
+              <button type="submit" className="btn btn--accent">{t("common.save")}</button>
+              <button type="button" className="btn btn--ghost" onClick={() => setShowModal(false)}>{t("common.cancel")}</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* ── Cancel-session modal ────────────────────────────── */}
       {showCancel && (
-        <div className="modal-overlay" onClick={e => e.target===e.currentTarget && setShowCancel(null)}>
-          <div className="card modal-content" style={{ maxWidth:380 }}>
-            <div className="modal-header">
-              <h3 className="card-title">{t("schedule.cancelSession")}</h3>
-              <button className="modal-close" onClick={() => setShowCancel(null)}><X size={18}/></button>
+        <div className="overlay" onClick={(e) => e.target === e.currentTarget && setShowCancel(null)}>
+          <div className="glass modal" style={{ maxWidth: 430 }}>
+            <div className="modal-head">
+              <h3 className="h3">{t("schedule.cancelSession")}</h3>
+              <button type="button" className="xbtn" onClick={() => setShowCancel(null)}><Icon name="x" size={14} stroke={2.2} /></button>
             </div>
-            <p className="card-subtitle" style={{ marginBottom:"1rem" }}>
-              {t("schedule.cancelNotify")}
-            </p>
-            <div className="field-input-wrapper">
-              <textarea className="field-input field-textarea" rows={3}
-                placeholder={t("schedule.reason")}
-                value={cancelNote} onChange={e => setCancelNote(e.target.value)}/>
+            <p className="body">{t("schedule.cancelNotify")}</p>
+            <div className="field" style={{ marginTop: 14 }}>
+              <label>{t("schedule.reason")}</label>
+              <textarea className="textarea" value={cancelNote} onChange={(e) => setCancelNote(e.target.value)} />
             </div>
-            <div className="modal-footer" style={{ marginTop:"1rem" }}>
-              <button className="btn-primary" style={{ background:"#f97316", boxShadow:"0 6px 20px rgba(249,115,22,.3)" }}
-                onClick={() => handleCancel(showCancel)}>
-                {t("schedule.confirm")}
-              </button>
-              <button className="btn-chip btn-chip--ghost" onClick={() => setShowCancel(null)}>{t("common.back")}</button>
+            <div className="modal-foot">
+              <button type="button" className="btn btn--danger" onClick={() => handleCancel(showCancel)}>{t("schedule.confirm")}</button>
+              <button type="button" className="btn btn--ghost" onClick={() => setShowCancel(null)}>{t("common.cancel")}</button>
             </div>
           </div>
         </div>
       )}
 
       <ConfirmDialog
-        open={Boolean(confirmDel)}
+        open={Boolean(confirmDel)} danger loading={deleting}
         title={t("schedule.deleteConfirm")}
-        message={t("events.deleteMsg")}
-        confirmLabel={t("common.delete")} danger loading={deleting}
-        onConfirm={handleDelete} onCancel={() => setConfirmDel(null)}
+        confirmLabel={t("common.delete")}
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDel(null)}
       />
-    </div>
+    </>
   );
 }

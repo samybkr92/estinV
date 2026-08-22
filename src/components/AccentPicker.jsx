@@ -1,49 +1,47 @@
-import { useState, useRef, useEffect } from "react";
-import { Palette } from "lucide-react";
-import { useUi } from "../context/UiContext.jsx";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { AccentButton, AccentPanel } from "./ThemeControls.jsx";
 
-export default function AccentPicker() {
-  const { accent, setAccent, ACCENT_COLORS, t } = useUi();
+/**
+ * AccentPicker — the accent swatch button used on the public pages.
+ *
+ * It opens a centred overlay sheet rather than an anchored dropdown: those
+ * pages are narrow cards, and an anchored popover overflowed them and clipped
+ * half the swatches. A centred sheet is correct at every viewport size.
+ * The app header renders <AccentPanel variant="inline" /> instead.
+ *
+ * The sheet is portalled to <body>. The cards it opens from carry a filled
+ * `rise` animation, and an ancestor with a transform becomes the containing
+ * block for position:fixed children — which sized the scrim to the card
+ * instead of the viewport.
+ */
+export default function AccentPicker({ compact = false }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef(null);
 
   useEffect(() => {
-    const h = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    document.addEventListener("mousedown", h);
-    return () => document.removeEventListener("mousedown", h);
-  }, []);
-
-  const currentHex = ACCENT_COLORS[accent]?.hex || "#00e5cc";
+    if (!open) return;
+    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
 
   return (
-    <div ref={ref} style={{ position: "relative" }}>
-      <button
-        className="topbar-icon-btn"
-        onClick={() => setOpen(o => !o)}
-        title={t("themes.color")}
-        style={{ borderColor: currentHex }}
-      >
-        <Palette size={15} style={{ color: currentHex }} />
-      </button>
-
-      {open && (
-        <div className="accent-picker-dropdown">
-          <p className="accent-picker-label">{t("themes.color")}</p>
-          <div className="accent-picker-grid">
-            {Object.entries(ACCENT_COLORS).map(([key, val]) => (
-              <button
-                key={key}
-                className={`accent-swatch${accent === key ? " accent-swatch--active" : ""}`}
-                style={{ background: val.hex }}
-                title={val.name}
-                onClick={() => { setAccent(key); setOpen(false); }}
-              >
-                {accent === key && <span className="accent-swatch-check">✓</span>}
-              </button>
-            ))}
+    <>
+      <AccentButton compact={compact} onClick={() => setOpen(true)} />
+      {open && createPortal(
+        <div className="accent-scrim" role="dialog" aria-modal="true"
+          onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
+          <div className="accent-sheet">
+            <AccentPanel variant="sheet" onClose={() => setOpen(false)} />
           </div>
-        </div>
+        </div>,
+        document.body
       )}
-    </div>
+    </>
   );
 }

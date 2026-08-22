@@ -127,6 +127,22 @@ function parseStudentEmail(email) {
   return { year, section };
 }
 
+/**
+ * Can this account publish events / news?
+ *
+ * Roles club_member, professor, administration and admin always may. A student
+ * who linked a club address in role selection posts on that club's behalf, so
+ * a stored clubEmail grants the same rights. Mirrors the client-side rule in
+ * src/context/AuthContext.jsx — the client gate is cosmetic, this one counts.
+ */
+async function canPublish(email) {
+  if (!email) return false;
+  const u = await User.findOne({ email: String(email).toLowerCase() });
+  if (!u) return false;
+  if (['club_member', 'professor', 'administration', 'admin'].includes(u.role)) return true;
+  return Boolean(u.clubEmail);
+}
+
 function canModify(requesterEmail, requesterRole, ownerEmail) {
   if (requesterRole === 'admin') return true;
   return requesterEmail && ownerEmail &&
@@ -393,6 +409,8 @@ app.get('/api/events', async (req, res) => {
 
 app.post('/api/events', async (req, res) => {
   try {
+    if (!(await canPublish(req.body.ownerEmail)))
+      return res.status(403).json({ error: "Non autorisé à publier un événement." });
     const ev = await Event.create(req.body);
     res.status(201).json(ev);
   } catch (err) { res.status(400).json({ error: err.message }); }
@@ -564,8 +582,12 @@ app.get('/api/news', async (req, res) => {
 });
 
 app.post('/api/news', async (req, res) => {
-  try { const a = await News.create(req.body); res.status(201).json(a); }
-  catch (err) { res.status(400).json({ error: err.message }); }
+  try {
+    if (!(await canPublish(req.body.authorEmail)))
+      return res.status(403).json({ error: "Non autorisé à publier un article." });
+    const a = await News.create(req.body);
+    res.status(201).json(a);
+  } catch (err) { res.status(400).json({ error: err.message }); }
 });
 
 app.put('/api/news/:id', async (req, res) => {

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import Backdrop from "../components/Backdrop.jsx";
 import { useAuth, parseEstinEmail } from "../context/AuthContext.jsx";
 import { useUi } from "../context/UiContext.jsx";
 import { GraduationCap, BookOpen, ChevronRight, Sparkles, Users } from "lucide-react";
@@ -108,8 +109,9 @@ export default function RoleSelectPage() {
   const firstName = user?.name?.split(" ")[0] || (lang === "ar" ? "هناك" : "là");
 
   return (
-    <div className="role-select-shell" dir={isRTL ? "rtl" : "ltr"}>
-      <div className="role-select-card">
+    <div className="app-root role-select-shell" dir={isRTL ? "rtl" : "ltr"}>
+      <Backdrop />
+      <div className="glass role-select-card">
         <div className="role-select-header">
           <div className="brand-mark" style={{width:44,height:44,fontSize:"1rem",margin:"0 auto 1rem"}}>E</div>
           <h1 className="role-select-title">{t("roleSelect.hello", { name: firstName })}</h1>

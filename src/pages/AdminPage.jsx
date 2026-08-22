@@ -1,66 +1,58 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useUi } from "../context/UiContext.jsx";
-import { useNavigate } from "react-router-dom";
-import { Users, CalendarDays, ClipboardCheck, PackageSearch, Newspaper, ShieldAlert, Trash2, CheckCircle, X } from "lucide-react";
+import { locale } from "../hooks/useNow.js";
+import { SkeletonTable } from "../components/Skeleton.jsx";
+import ConfirmDialog from "../components/ConfirmDialog.jsx";
+import Icon from "../components/Icon.jsx";
 
 const API = import.meta.env.VITE_API_URL || "";
 
-async function countCollection(endpoint) {
-  try {
-    const r = await fetch(`${API}${endpoint}`);
-    const d = await r.json();
-    return Array.isArray(d) ? d.length : 0;
-  } catch { return 0; }
-}
+const getJson = (path) => fetch(`${API}${path}`).then((r) => r.json()).catch(() => []);
 
 export default function AdminPage() {
   const { user, isAdmin } = useAuth();
   const { t, lang } = useUi();
   const navigate = useNavigate();
 
-  const [stats,   setStats]   = useState({});
   const [events,  setEvents]  = useState([]);
   const [lf,      setLf]      = useState([]);
   const [news,    setNews]    = useState([]);
   const [users,   setUsers]   = useState([]);
+  const [attCount,setAttCount]= useState(0);
   const [tab,     setTab]     = useState("overview");
   const [loading, setLoading] = useState(true);
+  const [updated, setUpdated] = useState(null);
+  const [confirm, setConfirm] = useState(null); // { kind, id }
 
-  useEffect(() => {
-    if (!isAdmin) navigate("/dashboard", { replace: true });
-  }, [isAdmin]);
+  useEffect(() => { if (!isAdmin) navigate("/dashboard", { replace: true }); }, [isAdmin, navigate]);
 
   useEffect(() => {
     if (!isAdmin) return;
     Promise.all([
-      countCollection("/api/events"),
-      countCollection("/api/attendance"),
-      countCollection("/api/lost-found"),
-      countCollection("/api/news"),
-      fetch(`${API}/api/events`).then(r => r.json()).catch(() => []),
-      fetch(`${API}/api/lost-found`).then(r => r.json()).catch(() => []),
-      fetch(`${API}/api/news`).then(r => r.json()).catch(() => []),
-      fetch(`${API}/api/admin/users`).then(r => r.json()).catch(() => []),
-    ]).then(([evCount, attCount, lfCount, newsCount, evData, lfData, newsData, userData]) => {
-      setStats({ events: evCount, attendance: attCount, lostfound: lfCount, news: newsCount, users: userData.length });
+      getJson("/api/events"), getJson("/api/lost-found"), getJson("/api/news"),
+      getJson("/api/admin/users"), getJson("/api/attendance"),
+    ]).then(([evData, lfData, newsData, userData, attData]) => {
       setEvents(Array.isArray(evData) ? evData : []);
       setLf(Array.isArray(lfData) ? lfData : []);
       setNews(Array.isArray(newsData) ? newsData : []);
       setUsers(Array.isArray(userData) ? userData : []);
+      setAttCount(Array.isArray(attData) ? attData.length : 0);
+      setUpdated(Date.now());
     }).finally(() => setLoading(false));
   }, [isAdmin]);
 
-  const deleteEvent = async (id) => {
-    try { await fetch(`${API}/api/events/${id}`, { method: "DELETE" }); } catch {}
-    setEvents(p => p.filter(e => e._id !== id));
-    setStats(s => ({ ...s, events: s.events - 1 }));
-  };
-
-  const deleteLf = async (id) => {
-    try { await fetch(`${API}/api/lost-found/${id}`, { method: "DELETE" }); } catch {}
-    setLf(p => p.filter(i => i._id !== id));
-    setStats(s => ({ ...s, lostfound: s.lostfound - 1 }));
+  const doDelete = async () => {
+    if (!confirm) return;
+    const { kind, id } = confirm;
+    const path = kind === "event" ? "/api/events" : kind === "lf" ? "/api/lost-found" : "/api/news";
+    const q = `?requesterEmail=${encodeURIComponent(user?.email || "")}&requesterRole=${user?.role || ""}`;
+    try { await fetch(`${API}${path}/${id}${q}`, { method: "DELETE" }); } catch {}
+    if (kind === "event") setEvents((p) => p.filter((x) => x._id !== id));
+    if (kind === "lf")    setLf((p) => p.filter((x) => x._id !== id));
+    if (kind === "news")  setNews((p) => p.filter((x) => x._id !== id));
+    setConfirm(null);
   };
 
   const resolveLf = async (id) => {
@@ -70,252 +62,226 @@ export default function AdminPage() {
         body: JSON.stringify({ status: "resolved", autoResolve: true }),
       });
     } catch {}
-    setLf(p => p.filter(i => i._id !== id));
+    setLf((p) => p.map((i) => (i._id === id ? { ...i, status: "resolved" } : i)));
   };
 
-  const deleteNews = async (id) => {
-    try { await fetch(`${API}/api/news/${id}`, { method: "DELETE" }); } catch {}
-    setNews(p => p.filter(n => n._id !== id));
-    setStats(s => ({ ...s, news: s.news - 1 }));
-  };
+  const openItems = lf.filter((i) => i.status !== "resolved");
+  const upcoming  = events.filter((e) => new Date(e.datetime).getTime() > Date.now());
 
-  if (!isAdmin) return null;
-
-  const STAT_CARDS = [
-    { key: "events",     label: t("admin.events"),        icon: CalendarDays,   color: "#00e5cc" },
-    { key: "attendance", label: t("admin.attendanceLogs"), icon: ClipboardCheck, color: "#22c55e" },
-    { key: "lostfound",  label: t("admin.lostFound"),     icon: PackageSearch,  color: "#f97316" },
-    { key: "news",       label: t("admin.news"),           icon: Newspaper,      color: "#ec4899" },
+  const STATS = [
+    { key: "users",  icon: "users", label: t("admin.totalUsers"),      value: users.length,  sub: `${users.filter((u) => u.role === "student").length} ${t("roles.student")}`, pct: 100 },
+    { key: "events", icon: "cal",   label: t("admin.events"),          value: events.length, sub: `${upcoming.length} ${t("common.upcoming")}`, pct: events.length ? Math.round((upcoming.length / events.length) * 100) : 0 },
+    { key: "att",    icon: "clip",  label: t("admin.attendanceLogs"),  value: attCount,      sub: t("dashboard.liveLabel"), pct: 100 },
+    { key: "lf",     icon: "box",   label: t("admin.openLostFound"),   value: openItems.length, sub: `${lf.length} ${t("common.all")}`, pct: lf.length ? Math.round((openItems.length / lf.length) * 100) : 0 },
   ];
 
   const TABS = [
-    { key:"events",     label: t("admin.events") },
-    { key:"lostfound",  label: t("admin.lostFound") },
-    { key:"news",       label: t("admin.news") },
-    { key:"users",      label: t("admin.totalUsers") },
+    { key: "overview",  label: t("admin.overview") },
+    { key: "events",    label: t("admin.events") },
+    { key: "lostfound", label: t("admin.lostFound") },
+    { key: "news",      label: t("admin.news") },
+    { key: "users",     label: t("admin.totalUsers") },
   ];
 
+  const health = useMemo(() => {
+    const resolvedPct = lf.length ? Math.round(((lf.length - openItems.length) / lf.length) * 100) : 0;
+    const featuredPct = news.length ? Math.round((news.filter((n) => n.featured).length / news.length) * 100) : 0;
+    const upcomingPct = events.length ? Math.round((upcoming.length / events.length) * 100) : 0;
+    return [
+      { label: t("lostFound.markResolved"), pct: resolvedPct },
+      { label: t("news.featured"),          pct: featuredPct },
+      { label: t("common.upcoming"),        pct: upcomingPct },
+    ];
+  }, [lf, news, events, openItems.length, upcoming.length, t]);
+
+  if (!isAdmin) return null;
+
+  const when = (dt) => (dt ? new Date(dt).toLocaleString(locale(lang), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—");
+
+  const Row = ({ icon, title, meta, badge, badgeCls, actions }) => (
+    <li className="lrow">
+      <span className="itile itile--sm"><Icon name={icon} size={15} /></span>
+      <span className="lrow-main">
+        <span className="lrow-title">{title}</span>
+        <span className="lrow-meta num">{meta}</span>
+      </span>
+      {badge && <span className={`tag ${badgeCls || ""}`}>{badge}</span>}
+      {actions}
+    </li>
+  );
+
   return (
-    <div className="page-grid">
-      <div style={{ gridColumn: "span 12" }}>
-        <div className="admin-header">
-          <div>
-            <h2 className="card-title" style={{ fontSize: "1.4rem" }}>
-              <ShieldAlert size={20} color="#ef4444" style={{ marginRight: 8, verticalAlign: "middle" }} />
-              {t("admin.title")}
-            </h2>
-            <p className="card-subtitle">{t("admin.loggedAs")} <strong>{user?.email}</strong></p>
+    <>
+      {/* ── Header ─────────────────────────────────────────── */}
+      <section className="glass card">
+        <div className="spread">
+          <div className="center" style={{ minWidth: 0 }}>
+            <span className="itile itile--accent itile--lg"><Icon name="shield" size={20} /></span>
+            <div style={{ minWidth: 0 }}>
+              <h2 className="h2">{t("admin.title")}</h2>
+              <p className="meta" style={{ marginTop: 3 }}>{t("ui.adminSub")}</p>
+            </div>
+          </div>
+          <div className="row" style={{ gap: 8 }}>
+            <span className="meta num" style={{ alignSelf: "center" }}>
+              {updated ? `${t("ui.lastUpdate")} ${new Date(updated).toLocaleTimeString(locale(lang), { hour: "2-digit", minute: "2-digit" })}` : ""}
+            </span>
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="admin-tabs">
-          {TABS.map(tb => (
-            <button key={tb.key} className={`admin-tab${tab === tb.key ? " admin-tab--active" : ""}`} onClick={() => setTab(tb.key)}>
-              {tb.label}
-            </button>
+        <div className="pill-row" style={{ marginTop: 16 }}>
+          {TABS.map((x) => (
+            <button key={x.key} type="button" className={`pill${tab === x.key ? " is-on" : ""}`} onClick={() => setTab(x.key)}>{x.label}</button>
           ))}
         </div>
+      </section>
 
-        {loading && <p className="lf-empty">{t("admin.loading")}</p>}
-
-        {/* ── Overview ─────────────────────────────────── */}
-        {!loading && tab === "overview" && (
-          <>
-            <div className="admin-stats-grid">
-              {STAT_CARDS.map(s => (
-                <div key={s.key} className="card admin-stat-card">
-                  <s.icon size={24} color={s.color} />
-                  <p className="admin-stat-num" style={{ color: s.color }}>{stats[s.key] ?? "—"}</p>
-                  <p className="admin-stat-label">{s.label}</p>
-                </div>
-              ))}
+      {/* ── Stat cards ─────────────────────────────────────── */}
+      <div className="grid grid-4">
+        {STATS.map((s) => (
+          <div key={s.key} className="stat">
+            <div className="spread" style={{ gap: 8 }}>
+              <span className="itile itile--sm"><Icon name={s.icon} size={15} /></span>
+              <span className="tag tag--accent num">{s.sub}</span>
             </div>
-
-            <div className="admin-overview-grid">
-              <div className="card admin-overview-section">
-                <h3 className="card-title" style={{ marginBottom: "0.8rem" }}>{t("admin.recentEvents")}</h3>
-                {events.slice(0, 5).map(ev => (
-                  <div key={ev._id} className="admin-row">
-                    <div className="admin-row-info">
-                      <p className="list-primary">{ev.title}</p>
-                      <p className="list-secondary">{ev.kind} · {ev.location}</p>
-                    </div>
-                    <button className="admin-delete-btn" onClick={() => deleteEvent(ev._id)}><Trash2 size={14} /></button>
-                  </div>
-                ))}
-                {events.length === 0 && <p className="card-subtitle">{t("admin.noEvents")}</p>}
-              </div>
-
-              <div className="card admin-overview-section">
-                <h3 className="card-title" style={{ marginBottom: "0.8rem" }}>{t("admin.openLostFound")}</h3>
-                {lf.filter(i => i.status === "open").slice(0, 5).map(item => (
-                  <div key={item._id} className="admin-row">
-                    <div className="admin-row-info">
-                      <p className="list-primary">{item.title}</p>
-                      <p className="list-secondary">{item.type} · {item.location}</p>
-                    </div>
-                    <div style={{ display: "flex", gap: "0.4rem" }}>
-                      <button className="admin-resolve-btn" onClick={() => resolveLf(item._id)}><CheckCircle size={14} /></button>
-                      <button className="admin-delete-btn" onClick={() => deleteLf(item._id)}><Trash2 size={14} /></button>
-                    </div>
-                  </div>
-                ))}
-                {lf.filter(i=>i.status==="open").length === 0 && <p className="card-subtitle">{t("admin.noItems")}</p>}
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* ── Events Management ────────────────────────── */}
-        {!loading && tab === "events" && (
-          <div className="card">
-            <h3 className="card-title" style={{ marginBottom: "1rem" }}>{t("admin.allEvents")} ({events.length})</h3>
-            <div className="attendance-table-wrapper">
-              <table className="attendance-table">
-                <thead>
-                  <tr>
-                    <th>{t("admin.title2")}</th>
-                    <th>{t("admin.kind")}</th>
-                    <th>{t("admin.location")}</th>
-                    <th>{t("admin.date")}</th>
-                    <th>{t("admin.registered")}</th>
-                    <th>{t("admin.actions")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {events.map(ev => (
-                    <tr key={ev._id}>
-                      <td style={{ fontWeight: 500 }}>{ev.title}</td>
-                      <td><span className="badge badge--success">{ev.kind}</span></td>
-                      <td>{ev.location}</td>
-                      <td>{new Date(ev.datetime).toLocaleDateString()}</td>
-                      <td>{(ev.registrations || []).length}</td>
-                      <td>
-                        <button className="admin-delete-btn" onClick={() => deleteEvent(ev._id)}><Trash2 size={14} /></button>
-                      </td>
-                    </tr>
-                  ))}
-                  {events.length === 0 && <tr><td colSpan={6} style={{ textAlign:"center", color:"var(--text-muted)", padding:"1.5rem" }}>{t("admin.noEvents")}</td></tr>}
-                </tbody>
-              </table>
-            </div>
+            <span className="stat-val num">{s.value}</span>
+            <span className="stat-lbl">{s.label}</span>
+            <div className="bar-track"><div className="bar-fill" style={{ width: `${s.pct}%` }} /></div>
           </div>
-        )}
-
-        {/* ── Lost & Found Management ──────────────────── */}
-        {!loading && tab === "lostfound" && (
-          <div className="card">
-            <h3 className="card-title" style={{ marginBottom: "1rem" }}>{t("admin.allLostFound")} ({lf.length})</h3>
-            <div className="attendance-table-wrapper">
-              <table className="attendance-table">
-                <thead>
-                  <tr>
-                    <th>{t("admin.type")}</th>
-                    <th>{t("admin.title2")}</th>
-                    <th>{t("admin.category")}</th>
-                    <th>{t("admin.reporter")}</th>
-                    <th>{t("admin.status")}</th>
-                    <th>{t("admin.actions")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {lf.map(item => (
-                    <tr key={item._id}>
-                      <td><span className={`lf-type-badge lf-type-badge--${item.type}`}>{item.type}</span></td>
-                      <td style={{ fontWeight: 500 }}>{item.title}</td>
-                      <td>{item.category}</td>
-                      <td>{item.reporterName}</td>
-                      <td>
-                        <span className={`badge ${item.status === "resolved" ? "badge--success" : ""}`}
-                          style={item.status !== "resolved" ? { background:"rgba(249,115,22,.1)", color:"#c2410c" } : {}}>
-                          {item.status}
-                        </span>
-                      </td>
-                      <td>
-                        <div style={{ display:"flex", gap:"0.4rem" }}>
-                          {item.status === "open" && <button className="admin-resolve-btn" title={t("lostFound.markResolved")} onClick={() => resolveLf(item._id)}><CheckCircle size={14} /></button>}
-                          <button className="admin-delete-btn" onClick={() => deleteLf(item._id)}><Trash2 size={14} /></button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                  {lf.length === 0 && <tr><td colSpan={6} style={{ textAlign:"center", color:"var(--text-muted)", padding:"1.5rem" }}>{t("admin.noItems")}</td></tr>}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* ── News Management ──────────────────────────── */}
-        {!loading && tab === "news" && (
-          <div className="card">
-            <h3 className="card-title" style={{ marginBottom: "1rem" }}>{t("admin.allNews")} ({news.length})</h3>
-            <div className="attendance-table-wrapper">
-              <table className="attendance-table">
-                <thead>
-                  <tr>
-                    <th>{t("admin.title2")}</th>
-                    <th>{t("admin.category")}</th>
-                    <th>{t("admin.author")}</th>
-                    <th>{t("admin.featured")}</th>
-                    <th>{t("admin.published")}</th>
-                    <th>{t("admin.actions")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {news.map(a => (
-                    <tr key={a._id}>
-                      <td style={{ fontWeight:500 }}>{a.title}</td>
-                      <td>{a.category}</td>
-                      <td>{a.author}</td>
-                      <td>{a.featured ? <CheckCircle size={14} color="#22c55e" /> : <X size={14} color="#9ca3af" />}</td>
-                      <td>{new Date(a.publishedAt).toLocaleDateString()}</td>
-                      <td><button className="admin-delete-btn" onClick={() => deleteNews(a._id)}><Trash2 size={14} /></button></td>
-                    </tr>
-                  ))}
-                  {news.length === 0 && <tr><td colSpan={6} style={{ textAlign:"center", color:"var(--text-muted)", padding:"1.5rem" }}>{t("admin.noArticles")}</td></tr>}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-        
-        {/* ── User Management ─────────────────────────── */}
-        {!loading && tab === "users" && (
-          <div className="card">
-            <h3 className="card-title" style={{ marginBottom: "1rem" }}>{t("admin.totalUsers")} ({users.length})</h3>
-            <div className="attendance-table-wrapper">
-              <table className="attendance-table">
-                <thead>
-                  <tr>
-                    <th>{t("profile.fullName")}</th>
-                    <th>{t("profile.email")}</th>
-                    <th>{t("profile.academicYear")}</th>
-                    <th>{t("profile.section")}</th>
-                    <th>{t("admin.status")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {users.map(u => (
-                    <tr key={u._id}>
-                      <td style={{ fontWeight: 500 }}>{u.name}</td>
-                      <td>{u.email}</td>
-                      <td>{u.year || "—"} {u.speciality || ""}</td>
-                      <td>{u.section || "—"}</td>
-                      <td>
-                        <span className={`badge ${u.role ? "badge--success" : ""}`}>
-                          {u.role || "pending"}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
+        ))}
       </div>
-    </div>
+
+      {loading ? (
+        <section className="glass card"><SkeletonTable rows={6} cols={4} /></section>
+      ) : tab === "overview" ? (
+        <div className="grid grid-side">
+          <section className="glass card">
+            <div className="card-head card-head--tight">
+              <h3 className="h3">{t("admin.recentEvents")}</h3>
+              <span className="micro num">{events.length}</span>
+            </div>
+            {events.length === 0 ? <p className="meta">{t("admin.noEvents")}</p> : (
+              <ul className="stack-sm">
+                {events.slice(0, 7).map((e) => (
+                  <Row key={e._id} icon="cal" title={e.title} meta={`${e.location} · ${when(e.datetime)}`}
+                    badge={e.kind} actions={
+                      <span className="row" style={{ gap: 4, flexWrap: "nowrap" }}>
+                        <button type="button" className="xbtn" onClick={() => setConfirm({ kind: "event", id: e._id })}><Icon name="trash" size={13} /></button>
+                      </span>
+                    } />
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <div className="stack stack--fill">
+            <section className="glass card">
+              <h3 className="h3" style={{ marginBottom: 14 }}>{t("ui.moderation")}</h3>
+              <div className="grid grid-3" style={{ gap: 10 }}>
+                {[
+                  { l: t("admin.openLostFound"), v: openItems.length },
+                  { l: t("admin.news"),          v: news.length },
+                  { l: t("admin.events"),        v: upcoming.length },
+                ].map((x) => (
+                  <div key={x.l} style={{ textAlign: "center" }}>
+                    <div className="num" style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-1px" }}>{x.v}</div>
+                    <div className="micro" style={{ marginTop: 3 }}>{x.l}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className="glass card">
+              <h3 className="h3" style={{ marginBottom: 14 }}>{t("ui.health")}</h3>
+              <div className="stack-sm">
+                {health.map((h) => (
+                  <div key={h.label}>
+                    <div className="spread" style={{ marginBottom: 5 }}>
+                      <span className="meta2">{h.label}</span>
+                      <span className="meta num">{h.pct}%</span>
+                    </div>
+                    <div className="bar-track"><div className="bar-fill" style={{ width: `${h.pct}%` }} /></div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        </div>
+      ) : (
+        <section className="glass card">
+          <div className="card-head card-head--tight">
+            <h3 className="h3">{TABS.find((x) => x.key === tab)?.label}</h3>
+            <span className="micro num">
+              {tab === "events" ? events.length : tab === "lostfound" ? lf.length : tab === "news" ? news.length : users.length}
+            </span>
+          </div>
+
+          {tab === "events" && (events.length === 0 ? <p className="meta">{t("admin.noEvents")}</p> : (
+            <ul className="stack-sm">
+              {events.map((e) => (
+                <Row key={e._id} icon="cal" title={e.title} meta={`${e.location} · ${when(e.datetime)} · ${(e.registrations || []).length} ${t("admin.registered")}`}
+                  badge={e.kind} actions={
+                    <button type="button" className="xbtn" onClick={() => setConfirm({ kind: "event", id: e._id })}><Icon name="trash" size={13} /></button>
+                  } />
+              ))}
+            </ul>
+          ))}
+
+          {tab === "lostfound" && (lf.length === 0 ? <p className="meta">{t("admin.noItems")}</p> : (
+            <ul className="stack-sm">
+              {lf.map((i) => (
+                <Row key={i._id} icon="box" title={i.title} meta={`${i.category} · ${i.location || "—"} · ${i.contactEmail}`}
+                  badge={i.status === "resolved" ? t("ui.resolvedShort") : (i.type === "lost" ? t("lostFound.lost") : t("lostFound.found"))}
+                  badgeCls={i.status === "resolved" ? "tag--green" : i.type === "lost" ? "tag--red" : "tag--blue"}
+                  actions={
+                    <span className="row" style={{ gap: 4, flexWrap: "nowrap" }}>
+                      {i.status !== "resolved" && (
+                        <button type="button" className="xbtn" title={t("lostFound.markResolved")} onClick={() => resolveLf(i._id)}><Icon name="check" size={13} /></button>
+                      )}
+                      <button type="button" className="xbtn" onClick={() => setConfirm({ kind: "lf", id: i._id })}><Icon name="trash" size={13} /></button>
+                    </span>
+                  } />
+              ))}
+            </ul>
+          ))}
+
+          {tab === "news" && (news.length === 0 ? <p className="meta">{t("admin.noArticles")}</p> : (
+            <ul className="stack-sm">
+              {news.map((n) => (
+                <Row key={n._id} icon="news" title={n.title} meta={`${n.author} · ${when(n.createdAt)}`}
+                  badge={n.featured ? t("news.featured") : n.category}
+                  badgeCls={n.featured ? "tag--accent" : ""}
+                  actions={
+                    <button type="button" className="xbtn" onClick={() => setConfirm({ kind: "news", id: n._id })}><Icon name="trash" size={13} /></button>
+                  } />
+              ))}
+            </ul>
+          ))}
+
+          {tab === "users" && (users.length === 0 ? <p className="meta">{t("ui.none")}</p> : (
+            <ul className="stack-sm">
+              {users.map((u) => (
+                <li key={u._id || u.email} className="lrow">
+                  <span className="avi" style={{ background: "var(--accent)", color: "var(--onac)" }}>
+                    {(u.name || "?").split(" ").filter(Boolean).map((x) => x[0]).slice(0, 2).join("").toUpperCase()}
+                  </span>
+                  <span className="lrow-main">
+                    <span className="lrow-title">{u.name}</span>
+                    <span className="lrow-meta">{u.email}</span>
+                  </span>
+                  <span className="tag">{t(`roles.${u.role || "student"}`)}</span>
+                </li>
+              ))}
+            </ul>
+          ))}
+        </section>
+      )}
+
+      <ConfirmDialog
+        open={Boolean(confirm)} danger
+        title={t("common.delete")} confirmLabel={t("common.delete")}
+        onConfirm={doDelete} onCancel={() => setConfirm(null)}
+      />
+    </>
   );
 }

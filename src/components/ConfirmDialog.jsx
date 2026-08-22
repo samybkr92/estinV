@@ -1,45 +1,42 @@
-import { AlertTriangle, Trash2 } from "lucide-react";
+import { createPortal } from "react-dom";
 import { useUi } from "../context/UiContext.jsx";
+import Icon from "./Icon.jsx";
 
 export default function ConfirmDialog({
   open, title, message,
-  confirmLabel,
-  cancelLabel,
-  danger  = false,
-  loading = false,
+  confirmLabel, cancelLabel,
+  danger = false, loading = false,
   onConfirm, onCancel,
 }) {
   const { t } = useUi();
+  if (!open) return null;
+
   const confirmText = confirmLabel ?? t("common.confirm");
   const cancelText  = cancelLabel  ?? t("common.cancel");
 
-  if (!open) return null;
-  return (
-    <div className="modal-overlay" onClick={e => e.target===e.currentTarget && onCancel?.()}>
-      <div className="card confirm-dialog modal-content">
-        <div className="confirm-dialog-icon"
-          style={{ background: danger?"rgba(239,68,68,.1)":"rgba(99,102,241,.1)" }}>
-          {danger
-            ? <Trash2 size={26} color="#ef4444"/>
-            : <AlertTriangle size={26} color="#6366f1"/>
-          }
+  return createPortal(
+    <div className="overlay" onClick={(e) => e.target === e.currentTarget && onCancel?.()}>
+      <div className="glass modal" style={{ maxWidth: 420, textAlign: "center" }}>
+        <div className="itile itile--lg" style={{
+          margin: "0 auto 14px",
+          background: danger ? "rgba(240,68,68,.14)" : "var(--acsoft)",
+          color: danger ? "#F04444" : "var(--accent)",
+        }}>
+          <Icon name={danger ? "trash" : "info"} size={22} />
         </div>
-        <h3 className="confirm-dialog-title">{title}</h3>
-        {message && <p className="confirm-dialog-msg">{message}</p>}
-        <div className="modal-footer" style={{ marginTop:"1.5rem", justifyContent:"center" }}>
-          <button
-            className="btn-primary"
-            style={danger ? { background:"#ef4444", boxShadow:"0 6px 20px rgba(239,68,68,.3)" } : {}}
-            onClick={onConfirm}
-            disabled={loading}
-          >
-            {loading ? "..." : confirmText}
+        <h3 className="h3">{title}</h3>
+        {message && <p className="body" style={{ marginTop: 7 }}>{message}</p>}
+        <div className="modal-foot" style={{ justifyContent: "center" }}>
+          <button type="button" className={`btn ${danger ? "btn--danger" : "btn--accent"}`}
+            onClick={onConfirm} disabled={loading}>
+            {loading ? <span className="spinner" /> : confirmText}
           </button>
-          <button className="btn-chip btn-chip--ghost" onClick={onCancel} disabled={loading}>
+          <button type="button" className="btn btn--ghost" onClick={onCancel} disabled={loading}>
             {cancelText}
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

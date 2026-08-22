@@ -2,7 +2,10 @@ import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useUi } from "../context/UiContext.jsx";
-import { ShieldCheck, GraduationCap, ArrowLeft, ArrowRight, Wifi, WifiOff } from "lucide-react";
+import Backdrop from "../components/Backdrop.jsx";
+import Icon from "../components/Icon.jsx";
+import { ModeSwitch, LangSwitch } from "../components/ThemeControls.jsx";
+import AccentPicker from "../components/AccentPicker.jsx";
 
 const API = import.meta.env.VITE_API_URL || "";
 
@@ -49,13 +52,24 @@ export default function LoginPage() {
           : "Invalid response from server.");
       }
 
-      if (!res.ok) throw new Error(data.message || "Authentication failed");
-      
+      // the API reports failures as { error }, older routes as { message }
+      if (!res.ok) throw new Error(data?.error || data?.message || "Authentication failed");
+
+      // The API returns { success, emailClass, needsRoleSelection, user } and
+      // no JWT — the user object is the session. Only its absence is a failure.
+      if (!data?.user) {
+        throw new Error(lang === "fr"
+          ? "Réponse d'authentification incomplète du serveur."
+          : lang === "ar"
+          ? "استجابة مصادقة غير مكتملة من الخادم."
+          : "Incomplete authentication response from the server.");
+      }
+
       setUser(data.user);
-      localStorage.setItem("estinvents_token", data.token);
+      if (data.token) localStorage.setItem("estinvents_token", data.token);
 
       // Force navigation to dashboard or role select based on user status
-      if (!data.user.role || data.user.role === "pending") {
+      if (data.needsRoleSelection || !data.user.role || data.user.role === "pending") {
         navigate("/select-role");
       } else {
         navigate("/dashboard");
@@ -69,7 +83,9 @@ export default function LoginPage() {
           : "Cannot reach server. Make sure the backend is running on port 5000.")
           : err.message
       );
-      setOnline(false);
+      // only a genuine network failure means the server is down; a rejected
+      // sign-in does not
+      if (err.message === "Failed to fetch") setOnline(false);
     } finally { setLoading(false); }
   };
 
@@ -115,87 +131,59 @@ export default function LoginPage() {
 
   const noClientId = !import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
-  const LANGS = [
-    { code:"fr", label:"FR" },
-    { code:"en", label:"EN" },
-    { code:"ar", label:"عر" },
-  ];
-
-  const backText = lang === "ar" ? "العودة للموقع" : lang === "en" ? "Back to site" : "Retour au site";
+  const noClientId2 = !import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
   return (
-    <div className="app-shell login-shell" dir={isRTL ? "rtl" : "ltr"}>
-      <main className="login-container">
-        <div className="login-glass-card" style={{ position:"relative" }}>
-          
-          {/* Language selector on login page */}
-          <div className="login-lang-row">
-            {LANGS.map(l => (
-              <button
-                key={l.code}
-                className={`login-lang-btn${lang === l.code ? " login-lang-btn--active" : ""}`}
-                onClick={() => setLang(l.code)}
-              >
-                {l.label}
-              </button>
-            ))}
+    <div className="app-root" dir={isRTL ? "rtl" : "ltr"}>
+      <Backdrop />
+
+      <div className="auth-wrap">
+        <div className="glass auth-card">
+          <div className="center auth-controls" style={{ justifyContent: "center", gap: 8 }}>
+            <ModeSwitch compact />
+            <AccentPicker compact />
+            <LangSwitch compact />
           </div>
 
-          {/* Branding */}
-          <div className="login-branding">
-            <div className="login-icon-circle">
-              <GraduationCap size={28} color="var(--primary)" />
-            </div>
-            <h1 className="login-title">{t("login.title")}</h1>
-            <p className="login-subtitle">{t("login.subtitle")}</p>
+          <div className="brand-tile auth-mark">E</div>
+          <h1 className="h2 auth-title">{t("login.title")}</h1>
+          <p className="label" style={{ marginTop: 6 }}>{t("login.subtitle")}</p>
+
+          <div className="center auth-status" style={{ justifyContent: "center", gap: 7 }}>
+            <span className="dot-live dot-live--pulse" style={{ background: online ? "#22C55E" : "#F04444" }} />
+            <span className="meta">
+              {checking ? t("common.loading") : online ? t("login.serverOnline") : t("login.serverOffline")}
+            </span>
           </div>
 
-          <div className="login-divider">
-            <span>{t("login.portal")}</span>
+          <div className="auth-google">
+            {loading
+              ? <span className="center" style={{ gap: 8 }}><span className="spinner" /><span className="meta">{t("login.authenticating")}</span></span>
+              : <div ref={googleBtnRef} style={{ colorScheme: "light" }} />}
           </div>
 
-          {/* Server status */}
-          {!checking && (
-            <div className="login-server-status">
-              {online
-                ? <><Wifi size={12} color="#22c55e" /><span style={{color:"#22c55e"}}>{t("login.serverOnline")}</span></>
-                : <><WifiOff size={12} color="#ef4444" /><span style={{color:"#ef4444"}}>{t("login.serverOffline")}</span></>
-              }
+          {noClientId2 && (
+            <div className="glass glass--raised glass--r18" style={{ padding: 14, marginTop: 12, boxShadow: "none", textAlign: "start" }}>
+              <p className="meta2">
+                <b>VITE_GOOGLE_CLIENT_ID</b> — set it in your <code>.env</code> to enable Google sign-in.
+              </p>
             </div>
           )}
 
-          {/* Google Button */}
-          <div className="login-action-area">
-            {noClientId ? (
-              <div className="login-setup-notice">
-                <p>⚙️ Add <code>VITE_GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_ID</code> to your <code>.env</code> file to enable login.</p>
-              </div>
-            ) : (
-              <div ref={googleBtnRef} className="google-btn-wrapper" />
-            )}
+          {error && (
+            <div className="tag tag--red" style={{ marginTop: 14, display: "flex", padding: "10px 14px", borderRadius: 16, letterSpacing: 0, textTransform: "none", fontSize: 11.5, lineHeight: 1.5, textAlign: "start" }}>
+              {error}
+            </div>
+          )}
 
-            {loading && (
-              <p style={{ textAlign:"center", fontSize:".85rem", color:"rgba(255,255,255,.4)", marginTop:".8rem" }}>
-                {t("login.authenticating")}
-              </p>
-            )}
+          <p className="meta auth-note">{t("login.footerNote")}</p>
 
-            {error && (
-              <div className="error-badge">
-                <ShieldCheck size={15} />
-                <span>{error}</span>
-              </div>
-            )}
-          </div>
-
-          <p className="login-footer-note">{t("login.footerNote")}</p>
-
-          <Link to="/" className="login-return-link">
-            <ArrowLeft size={13} />
+          <Link to="/" className="btn btn--ghost btn--sm auth-back">
+            <Icon name="arrow" size={13} stroke={2.2} style={{ transform: isRTL ? "none" : "scaleX(-1)" }} />
             {t("login.returnHome")}
           </Link>
         </div>
-      </main>
+      </div>
     </div>
   );
 }
