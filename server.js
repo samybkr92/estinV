@@ -35,11 +35,15 @@ app.use(cors({
   origin: function(origin, callback) {
     const allowed = [
       process.env.FRONTEND_URL || 'http://localhost:5173',
+      'https://estinvents.vercel.app',
       'http://localhost:5173', 'http://localhost:3000',
       'http://localhost:4173', 'http://127.0.0.1:5173',
     ];
-    if (!origin || allowed.includes(origin)) callback(null, true);
-    else callback(null, true);
+    // Vercel preview deployments get a generated subdomain per build.
+    const isVercelPreview = origin && /^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(origin);
+    if (!origin || allowed.includes(origin) || isVercelPreview) return callback(null, true);
+    console.warn(`[CORS_BLOCKED] ${origin}`);
+    callback(new Error('Origin non autorisée.'));
   },
   credentials: true,
 }));
@@ -188,6 +192,21 @@ async function canManageAcademic(auth) {
   if (!auth?.email) return false;
   const me = await User.findOne({ email: String(auth.email).toLowerCase() });
   return Boolean(me && ['professor', 'administration', 'admin'].includes(me.role));
+}
+
+async function requireAdmin(req, res, next) {
+  if (!req.auth?.email) return res.status(401).json({ error: 'Authentification requise.' });
+  const me = await User.findOne({ email: String(req.auth.email).toLowerCase() });
+  if (!me || me.role !== 'admin') return res.status(403).json({ error: 'Réservé aux administrateurs.' });
+  next();
+}
+
+/* The caller's own account, or an admin acting on someone else's. */
+async function isSelfOrAdmin(auth, targetId) {
+  if (!auth?.email) return false;
+  const me = await User.findOne({ email: String(auth.email).toLowerCase() });
+  if (!me) return false;
+  return me.role === 'admin' || String(me._id) === String(targetId);
 }
 
 async function canModify(auth, ownerEmail) {
@@ -406,13 +425,16 @@ app.post('/api/auth/google', async (req, res) => {
     });
   } catch (err) {
     console.error('❌ [AUTH_CRITICAL_ERROR]:', err);
-    res.status(500).json({ error: 'Erreur serveur lors de l\'authentification. Veuillez réessayer.', details: err.message });
+    res.status(500).json({ error: 'Erreur serveur lors de l\'authentification. Veuillez réessayer.' });
   }
 });
 
-app.put('/api/auth/role', async (req, res) => {
+app.put('/api/auth/role', requireAuth, async (req, res) => {
   try {
-    const { userId, role, department, year, section, speciality, studentId, title, clubEmail } = req.body;
+    const { role, department, year, section, speciality, studentId, title, clubEmail } = req.body;
+    // Role selection is self-service: the account comes from the verified token,
+    // never from the body, so one user cannot rewrite another's role.
+    const userId = req.auth.sub;
     if (!['student','professor'].includes(role))
       return res.status(400).json({ error: 'Rôle invalide' });
     const update = { role, department, year, section, speciality, studentId, title };
@@ -432,16 +454,20 @@ app.put('/api/auth/role', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-app.get('/api/users/:id', async (req, res) => {
+app.get('/api/users/:id', requireAuth, async (req, res) => {
   try {
+    if (!(await isSelfOrAdmin(req.auth, req.params.id)))
+      return res.status(403).json({ error: 'Non autorisé.' });
     const user = await User.findById(req.params.id).select('-__v');
     if (!user) return res.status(404).json({ error: 'Not found' });
     res.json(user);
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-app.put('/api/users/:id', async (req, res) => {
+app.put('/api/users/:id', requireAuth, async (req, res) => {
   try {
+    if (!(await isSelfOrAdmin(req.auth, req.params.id)))
+      return res.status(403).json({ error: 'Non autorisé.' });
     const allowed = ['name','department','year','section','speciality','studentId','title','clubEmail'];
     const update  = {};
     allowed.forEach(k => { if (req.body[k] !== undefined) update[k] = req.body[k]; });
@@ -470,7 +496,7 @@ app.post('/api/admin/promote', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-app.get('/api/admin/users', async (req, res) => {
+app.get('/api/admin/users', requireAuth, requireAdmin, async (req, res) => {
   try {
     const users = await User.find({}).sort({ createdAt: -1 });
     res.json(users);

@@ -27,8 +27,10 @@ export default function LoginPage() {
 
   // Check server
   useEffect(() => {
+    // fetch() resolves on 5xx too, so a dead or cold backend was reported as
+    // "connected" while sign-in quietly failed. Judge it on the status.
     fetch(`${API}/api/health`, { method:"GET" })
-      .then(() => setOnline(true))
+      .then(res => setOnline(res.ok))
       .catch(() => setOnline(false))
       .finally(() => setChecking(false));
   }, []);
@@ -124,14 +126,17 @@ export default function LoginPage() {
         const s = document.createElement("script");
         s.src = "https://accounts.google.com/gsi/client";
         s.async = true; s.defer = true; s.onload = renderBtn;
+        s.onerror = () => setError(
+          lang === "fr" ? "Impossible de charger Google Sign-In. Vérifiez votre connexion ou votre bloqueur de publicités."
+          : lang === "ar" ? "تعذر تحميل تسجيل الدخول عبر Google. تحقق من اتصالك أو مانع الإعلانات."
+          : "Could not load Google Sign-In. Check your connection or ad blocker."
+        );
         document.head.appendChild(s);
       }
     }
   }, [lang]);
 
   const noClientId = !import.meta.env.VITE_GOOGLE_CLIENT_ID;
-
-  const noClientId2 = !import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
   return (
     <div className="app-root" dir={isRTL ? "rtl" : "ltr"}>
@@ -157,12 +162,20 @@ export default function LoginPage() {
           </div>
 
           <div className="auth-google">
-            {loading
-              ? <span className="center" style={{ gap: 8 }}><span className="spinner" /><span className="meta">{t("login.authenticating")}</span></span>
-              : <div ref={googleBtnRef} style={{ colorScheme: "light" }} />}
+            {loading && (
+              <span className="center" style={{ gap: 8 }}>
+                <span className="spinner" /><span className="meta">{t("login.authenticating")}</span>
+              </span>
+            )}
+            {/* Never unmounted: Google renders an iframe into this node once, and
+                remounting it would leave the user with no sign-in button at all. */}
+            <div
+              ref={googleBtnRef}
+              style={{ colorScheme: "light", display: loading ? "none" : "block" }}
+            />
           </div>
 
-          {noClientId2 && (
+          {noClientId && (
             <div className="glass glass--raised glass--r18" style={{ padding: 14, marginTop: 12, boxShadow: "none", textAlign: "start" }}>
               <p className="meta2">
                 <b>VITE_GOOGLE_CLIENT_ID</b> — set it in your <code>.env</code> to enable Google sign-in.
