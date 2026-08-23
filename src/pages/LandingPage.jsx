@@ -237,8 +237,8 @@ export default function LandingPage() {
           <p>© {d.getFullYear()} Estinvents — ESTIN Béjaïa</p>
           <p style={{ minWidth: 0 }}>{TEAM_FIRST.join(" · ")}</p>
           <div className="row" style={{ gap: 16 }}>
-            <Link to="/about" className="faint">{t("landing.privacy")}</Link>
-            <Link to="/about" className="faint">{t("landing.terms")}</Link>
+            <Link to="/privacy" className="faint">{t("landing.privacy")}</Link>
+            <Link to="/terms" className="faint">{t("landing.terms")}</Link>
           </div>
         </footer>
       </div>

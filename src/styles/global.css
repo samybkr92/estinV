@@ -1249,3 +1249,22 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .hero-actions > .btn > span,
   .hero-actions > .btn { white-space: nowrap; }
 }
+
+/* ── Legal pages (privacy, terms) ──────────────────────────────────────────
+   Standalone public pages: same glass card as the auth screens, but sized for
+   reading and scrolling rather than a single button. */
+.legal-wrap {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  padding: clamp(20px, 5vw, 56px) 16px;
+}
+.legal-card {
+  width: 100%;
+  max-width: 720px;
+  padding: clamp(22px, 4vw, 38px);
+  align-self: flex-start;
+}
+.legal-card p { max-width: 62ch; }

@@ -14,6 +14,7 @@ import SchedulePage   from "./pages/SchedulePage.jsx";
 import ProfilePage    from "./pages/ProfilePage.jsx";
 import AdminPage      from "./pages/AdminPage.jsx";
 import NotFoundPage   from "./pages/NotFoundPage.jsx";
+import LegalPage      from "./pages/LegalPage.jsx";
 
 function ProtectedRoute({ children }) {
   const { user } = useAuth();
@@ -42,6 +43,9 @@ export default function App() {
           while signed in, which is why it must not bounce to /dashboard. */}
       <Route path="/"      element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
+      {/* Public: Google requires both to be readable without signing in. */}
+      <Route path="/privacy" element={<LegalPage doc="privacy" />} />
+      <Route path="/terms"   element={<LegalPage doc="terms" />} />
       <Route path="/select-role" element={<RoleRoute><RoleSelectPage /></RoleRoute>} />
       <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>
         <Route path="/dashboard"  element={<DashboardPage />} />
