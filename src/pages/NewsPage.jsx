@@ -180,7 +180,7 @@ export default function NewsPage() {
                     </span>
                     <h3 className="h2">{featured.title}</h3>
                     <p className="body clamp3">{featured.excerpt || featured.content}</p>
-                    <p className="meta">{featured.author} · {timeAgo(featured.createdAt, lang)}</p>
+                    <p className="meta">{featured.author} · {timeAgo(featured.publishedAt || featured.createdAt, lang)}</p>
                     <div className="row" style={{ gap: 8, marginTop: "auto", paddingTop: 8 }}>
                       <button type="button" className="btn btn--accent btn--sm" onClick={() => setReading(featured)}>
                         {t("ui.readMore")}
@@ -233,7 +233,7 @@ export default function NewsPage() {
                       <h4 className="h4 clamp2">{a.title}</h4>
                       <p className="body clamp3" style={{ fontSize: 11.5 }}>{a.excerpt || a.content}</p>
                       <div className="ecard-foot">
-                        <span className="meta">{a.author} · {timeAgo(a.createdAt, lang)}</span>
+                        <span className="meta">{a.author} · {timeAgo(a.publishedAt || a.createdAt, lang)}</span>
                         <span className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
                           {isOwnerOf(a.authorEmail) && (
                             <>
@@ -283,7 +283,7 @@ export default function NewsPage() {
                   {catLabel(reading.category)}
                 </span>
                 <h3 className="h2" style={{ marginTop: 8 }}>{reading.title}</h3>
-                <p className="meta" style={{ marginTop: 4 }}>{reading.author} · {timeAgo(reading.createdAt, lang)}</p>
+                <p className="meta" style={{ marginTop: 4 }}>{reading.author} · {timeAgo(reading.publishedAt || reading.createdAt, lang)}</p>
               </div>
               <button type="button" className="xbtn" onClick={() => setReading(null)}><Icon name="x" size={14} stroke={2.2} /></button>
             </div>

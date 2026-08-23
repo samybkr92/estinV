@@ -44,6 +44,7 @@ app.use(cors({
   credentials: true,
 }));
 app.use(express.json({ limit: '10mb' }));
+app.use(readSession);   // fills req.auth from the Authorization header
 
 const uploadDir = path.join(__dirname, 'uploads');
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
@@ -143,10 +144,58 @@ async function canPublish(email) {
   return Boolean(u.clubEmail);
 }
 
-function canModify(requesterEmail, requesterRole, ownerEmail) {
-  if (requesterRole === 'admin') return true;
-  return requesterEmail && ownerEmail &&
-    requesterEmail.toLowerCase() === ownerEmail.toLowerCase();
+/*
+ * Identity comes from a signed token, never from the request body.
+ * Previously canModify() read requesterRole straight off the query string, so
+ * `?requesterRole=admin` let anyone edit or delete anything they liked.
+ */
+const jwt = require('jsonwebtoken');
+const JWT_SECRET = process.env.ADMIN_SECRET;
+if (!JWT_SECRET) {
+  console.error('FATAL: ADMIN_SECRET is not set — refusing to start without a signing key.');
+  process.exit(1);
+}
+const signSession = (user) =>
+  jwt.sign({ sub: String(user._id), email: user.email, role: user.role }, JWT_SECRET, { expiresIn: '30d' });
+
+/* Populates req.auth from the Authorization header, or leaves it null. */
+function readSession(req, _res, next) {
+  req.auth = null;
+  const h = req.headers.authorization || '';
+  const token = h.startsWith('Bearer ') ? h.slice(7) : null;
+  if (token) {
+    try { req.auth = jwt.verify(token, JWT_SECRET); }
+    catch { /* expired or tampered — stays anonymous */ }
+  }
+  next();
+}
+
+/* Rejects anonymous callers. */
+function requireAuth(req, res, next) {
+  if (!req.auth) return res.status(401).json({ error: 'Authentification requise.' });
+  next();
+}
+
+/*
+ * Owner or admin, judged on the verified token. The role is re-read from the
+ * database so a promotion or demotion takes effect without re-issuing tokens.
+ */
+/*
+ * Timetable and attendance are staff-managed: professors, administration and
+ * admins only. Role comes from the database, never from the request.
+ */
+async function canManageAcademic(auth) {
+  if (!auth?.email) return false;
+  const me = await User.findOne({ email: String(auth.email).toLowerCase() });
+  return Boolean(me && ['professor', 'administration', 'admin'].includes(me.role));
+}
+
+async function canModify(auth, ownerEmail) {
+  if (!auth?.email) return false;
+  const me = await User.findOne({ email: String(auth.email).toLowerCase() });
+  if (!me) return false;
+  if (me.role === 'admin') return true;
+  return ownerEmail && me.email.toLowerCase() === String(ownerEmail).toLowerCase();
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -181,6 +230,24 @@ const EventSchema = new mongoose.Schema({
   ownerName:    String,
   registrations:[{ email: String, name: String, registeredAt: { type: Date, default: Date.now } }],
   createdAt:    { type: Date, default: Date.now },
+  // Midnight one week after the event's day. A TTL index on this field lets
+  // MongoDB remove the event on its own — an event on 18 June disappears on
+  // 25 June — instead of relying on someone opening the Events page.
+  expiresAt:    { type: Date, index: { expires: 0 } },
+});
+
+/* Keep expiresAt in step with datetime on every write path. */
+const EVENT_KEEP_DAYS = 7;   // an event stays visible a week past its date
+function eventExpiry(datetime) {
+  const d = new Date(datetime);
+  if (isNaN(d)) return undefined;
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() + EVENT_KEEP_DAYS);
+  return d;
+}
+EventSchema.pre('validate', function (next) {
+  if (this.datetime) this.expiresAt = eventExpiry(this.datetime);
+  next();
 });
 const Event = mongoose.model('Event', EventSchema);
 
@@ -226,6 +293,21 @@ const NewsSchema = new mongoose.Schema({
   authorEmail: { type: String, required: true },
   featured:    { type: Boolean, default: false },
   publishedAt: { type: Date, default: Date.now },
+  // Same TTL mechanism as events: an article is removed 15 days after it was
+  // published, so the feed stays current without anyone pruning it by hand.
+  expiresAt:   { type: Date, index: { expires: 0 } },
+});
+
+const NEWS_KEEP_DAYS = 15;
+function newsExpiry(publishedAt) {
+  const d = new Date(publishedAt || Date.now());
+  if (isNaN(d)) return undefined;
+  d.setDate(d.getDate() + NEWS_KEEP_DAYS);
+  return d;
+}
+NewsSchema.pre('validate', function (next) {
+  this.expiresAt = newsExpiry(this.publishedAt);
+  next();
 });
 const News = mongoose.model('News', NewsSchema);
 
@@ -312,6 +394,7 @@ app.post('/api/auth/google', async (req, res) => {
 
     res.json({
       success: true,
+      token: signSession(user),
       emailClass,
       needsRoleSelection: !user.role,
       user: {
@@ -407,9 +490,9 @@ app.get('/api/events', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-app.post('/api/events', async (req, res) => {
+app.post('/api/events', requireAuth, async (req, res) => {
   try {
-    if (!(await canPublish(req.body.ownerEmail)))
+    if (!(await canPublish(req.auth.email)))
       return res.status(403).json({ error: "Non autorisé à publier un événement." });
     const ev = await Event.create(req.body);
     res.status(201).json(ev);
@@ -420,12 +503,14 @@ app.put('/api/events/:id', async (req, res) => {
   try {
     const ev = await Event.findById(req.params.id);
     if (!ev) return res.status(404).json({ error: 'Not found' });
-    const { requesterEmail, requesterRole } = req.body;
-    if (!canModify(requesterEmail, requesterRole, ev.ownerEmail))
+    if (!(await canModify(req.auth, ev.ownerEmail)))
       return res.status(403).json({ error: 'Non autorisé' });
     const allowed = ['title','description','kind','datetime','endDatetime','location'];
     const update  = {};
     allowed.forEach(k => { if (req.body[k] !== undefined) update[k] = req.body[k]; });
+    // findByIdAndUpdate skips pre('validate'), so move the expiry by hand when
+    // the date changes — otherwise a rescheduled event keeps its old TTL.
+    if (update.datetime) update.expiresAt = eventExpiry(update.datetime);
     const updated = await Event.findByIdAndUpdate(req.params.id, update, { new: true });
     res.json(updated);
   } catch (err) { res.status(500).json({ error: err.message }); }
@@ -435,8 +520,7 @@ app.delete('/api/events/:id', async (req, res) => {
   try {
     const ev = await Event.findById(req.params.id);
     if (!ev) return res.status(404).json({ error: 'Not found' });
-    const { requesterEmail, requesterRole } = req.query;
-    if (!canModify(requesterEmail, requesterRole, ev.ownerEmail))
+    if (!(await canModify(req.auth, ev.ownerEmail)))
       return res.status(403).json({ error: 'Non autorisé' });
     await Event.findByIdAndDelete(req.params.id);
     res.json({ success: true });
@@ -458,7 +542,8 @@ app.post('/api/events/:id/register', async (req, res) => {
 
 app.delete('/api/events/cleanup/past', async (req, res) => {
   try {
-    const cutoff = new Date(Date.now() - 24 * 3600000);
+    // same rule as the TTL index: gone once its day is over
+    const cutoff = new Date(); cutoff.setHours(0, 0, 0, 0);
     const r = await Event.deleteMany({ datetime: { $lt: cutoff } });
     res.json({ deleted: r.deletedCount });
   } catch (err) { res.status(500).json({ error: err.message }); }
@@ -480,17 +565,20 @@ app.get('/api/attendance', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-app.post('/api/attendance', async (req, res) => {
-  try { const r = await Attendance.create(req.body); res.status(201).json(r); }
-  catch (err) { res.status(400).json({ error: err.message }); }
+app.post('/api/attendance', requireAuth, async (req, res) => {
+  try {
+    if (!(await canManageAcademic(req.auth)))
+      return res.status(403).json({ error: "Non autorisé à enregistrer une présence." });
+    const r = await Attendance.create(req.body);
+    res.status(201).json(r);
+  } catch (err) { res.status(400).json({ error: err.message }); }
 });
 
 app.put('/api/attendance/:id', async (req, res) => {
   try {
     const rec = await Attendance.findById(req.params.id);
     if (!rec) return res.status(404).json({ error: 'Not found' });
-    const { requesterEmail, requesterRole } = req.body;
-    if (!canModify(requesterEmail, requesterRole, rec.professorEmail))
+    if (!(await canModify(req.auth, rec.professorEmail)))
       return res.status(403).json({ error: 'Non autorisé' });
     const allowed = ['status','delayMinutes','notes','course','room','startTime','endTime'];
     const update  = {};
@@ -504,8 +592,7 @@ app.delete('/api/attendance/:id', async (req, res) => {
   try {
     const rec = await Attendance.findById(req.params.id);
     if (!rec) return res.status(404).json({ error: 'Not found' });
-    const { requesterEmail, requesterRole } = req.query;
-    if (!canModify(requesterEmail, requesterRole, rec.professorEmail))
+    if (!(await canModify(req.auth, rec.professorEmail)))
       return res.status(403).json({ error: 'Non autorisé' });
     await Attendance.findByIdAndDelete(req.params.id);
     res.json({ success: true });
@@ -526,7 +613,7 @@ app.get('/api/lost-found', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-app.post('/api/lost-found', upload.single('photo'), async (req, res) => {
+app.post('/api/lost-found', requireAuth, upload.single('photo'), async (req, res) => {
   try {
     const data = { ...req.body };
     if (req.file) {
@@ -542,8 +629,8 @@ app.put('/api/lost-found/:id', async (req, res) => {
   try {
     const item = await LostFound.findById(req.params.id);
     if (!item) return res.status(404).json({ error: 'Not found' });
-    const { requesterEmail, requesterRole, autoResolve } = req.body;
-    if (!autoResolve && !canModify(requesterEmail, requesterRole, item.contactEmail))
+    const { autoResolve } = req.body;
+    if (!autoResolve && !(await canModify(req.auth, item.contactEmail)))
       return res.status(403).json({ error: 'Non autorisé' });
     const allowed = ['title','description','category','location','status','resolvedAt'];
     const update  = {};
@@ -561,8 +648,7 @@ app.delete('/api/lost-found/:id', async (req, res) => {
   try {
     const item = await LostFound.findById(req.params.id);
     if (!item) return res.status(404).json({ error: 'Not found' });
-    const { requesterEmail, requesterRole } = req.query;
-    if (!canModify(requesterEmail, requesterRole, item.contactEmail))
+    if (!(await canModify(req.auth, item.contactEmail)))
       return res.status(403).json({ error: 'Non autorisé' });
     await LostFound.findByIdAndDelete(req.params.id);
     res.json({ success: true });
@@ -581,9 +667,9 @@ app.get('/api/news', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-app.post('/api/news', async (req, res) => {
+app.post('/api/news', requireAuth, async (req, res) => {
   try {
-    if (!(await canPublish(req.body.authorEmail)))
+    if (!(await canPublish(req.auth.email)))
       return res.status(403).json({ error: "Non autorisé à publier un article." });
     const a = await News.create(req.body);
     res.status(201).json(a);
@@ -594,8 +680,7 @@ app.put('/api/news/:id', async (req, res) => {
   try {
     const article = await News.findById(req.params.id);
     if (!article) return res.status(404).json({ error: 'Not found' });
-    const { requesterEmail, requesterRole } = req.body;
-    if (!canModify(requesterEmail, requesterRole, article.authorEmail))
+    if (!(await canModify(req.auth, article.authorEmail)))
       return res.status(403).json({ error: 'Non autorisé' });
     const allowed = ['title','excerpt','content','category','featured'];
     const update  = {};
@@ -609,8 +694,7 @@ app.delete('/api/news/:id', async (req, res) => {
   try {
     const article = await News.findById(req.params.id);
     if (!article) return res.status(404).json({ error: 'Not found' });
-    const { requesterEmail, requesterRole } = req.query;
-    if (!canModify(requesterEmail, requesterRole, article.authorEmail))
+    if (!(await canModify(req.auth, article.authorEmail)))
       return res.status(403).json({ error: 'Non autorisé' });
     await News.findByIdAndDelete(req.params.id);
     res.json({ success: true });
@@ -631,17 +715,22 @@ app.get('/api/schedule', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-app.post('/api/schedule', async (req, res) => {
-  try { const s = await Schedule.create(req.body); res.status(201).json(s); }
-  catch (err) { res.status(400).json({ error: err.message }); }
+app.post('/api/schedule', requireAuth, async (req, res) => {
+  try {
+    if (!(await canManageAcademic(req.auth)))
+      return res.status(403).json({ error: "Non autorisé à modifier l'emploi du temps." });
+    // ownerEmail decides who may edit the slot later, so take it from the
+    // verified token rather than the request body.
+    const slot = await Schedule.create({ ...req.body, ownerEmail: req.auth.email });
+    res.status(201).json(slot);
+  } catch (err) { res.status(400).json({ error: err.message }); }
 });
 
 app.put('/api/schedule/:id', async (req, res) => {
   try {
     const slot = await Schedule.findById(req.params.id);
     if (!slot) return res.status(404).json({ error: 'Not found' });
-    const { requesterEmail, requesterRole } = req.body;
-    if (!canModify(requesterEmail, requesterRole, slot.ownerEmail))
+    if (!(await canModify(req.auth, slot.ownerEmail)))
       return res.status(403).json({ error: 'Non autorisé' });
     const allowed = ['course','code','professor','room','year','section','speciality','dayOfWeek','startTime','endTime','type','semester','cancelled','cancelNote'];
     const update  = { updatedAt: new Date() };
@@ -655,8 +744,7 @@ app.delete('/api/schedule/:id', async (req, res) => {
   try {
     const slot = await Schedule.findById(req.params.id);
     if (!slot) return res.status(404).json({ error: 'Not found' });
-    const { requesterEmail, requesterRole } = req.query;
-    if (!canModify(requesterEmail, requesterRole, slot.ownerEmail))
+    if (!(await canModify(req.auth, slot.ownerEmail)))
       return res.status(403).json({ error: 'Non autorisé' });
     await Schedule.findByIdAndDelete(req.params.id);
     res.json({ success: true });

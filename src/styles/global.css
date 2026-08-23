@@ -466,7 +466,12 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .grid-2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
 .grid-3 { grid-template-columns: repeat(3, minmax(0,1fr)); }
 .grid-4 { grid-template-columns: repeat(4, minmax(0,1fr)); }
-.grid-auto { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.grid-auto {
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  /* 1fr rows keep every card identical in height — without it a row
+     holding fewer cards sizes to its own content and looks shorter. */
+  grid-auto-rows: 1fr;
+}
 .grid-side   { grid-template-columns: minmax(0,1.65fr) minmax(0,1fr); align-items: stretch; }
 .grid-side-l { grid-template-columns: minmax(0,1fr) minmax(0,1.65fr); align-items: stretch; }
 /* A column that is just one card fills the row. A .stack column stretches
